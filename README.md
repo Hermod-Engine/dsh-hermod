@@ -28,6 +28,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M9-P0 | 专属设计画布：主面板、需求表单、模块拖拽、CCS、修订输入框 | ✅ 完成 |
 | M9-P1 | 画布接入 Heimdall：认证 RPC、真实决策/热点、拖放持久化、修订工具、推荐载荷与影响预览 | ✅ 完成 |
 | M9-P2 | 门禁执行按钮、电子/机械画布与 Thor/Magni 证据卡（`canvas.gate` + `gateReports`） | ✅ 完成 |
+| M9-P3 | 证据联动：证据卡 ↔ 模块图/选型槽位高亮，检查名与 `moduleImpactRules` 对齐 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
