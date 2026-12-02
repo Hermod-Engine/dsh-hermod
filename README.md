@@ -42,6 +42,8 @@ M7 验证：`electrical` 阶段由 Heimdall 真实调用 ERC+DRC 后通过并进
 
 M8 验证：真实 DSH 进程中 `thor_export_bom` 导出并解析 `bom.csv`（1 行，`R1` / `10k` / `Qty=1`），`thor_export_netlist` 以 `kicadxml` 格式导出 74 行 / 2343 字节网表；两次成功结果均不产生 Kvasir 留痕（默认只回流失败），符合预期。
 
+M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进全新 profile，再用 Bundle 自带的 `cordis.patch.yml` 启动——ERC/DRC、BOM、网表、STEP 几何四项全部通过。Bundle 自身也作为 tarball 装入第二个 profile（本地 `pnpm.overrides` 指向插件 tarball），`dsh --dump-config` 显示 `# == dsh-hermod` 层正确展开为五个插件行，启动后同样四项通过。这说明包内容、Node 解析、Bundle patch 与跨插件服务在安装态下均可用；正式发布仍需真实 registry 解析依赖。
+
 ## Bundle 结构
 
 ```yaml
