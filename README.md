@@ -22,6 +22,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M5-A | B 级留痕结构化检索（stage/field/code/executor/tool）+ 证据强度分档 | ✅ 完成 |
 | M5-B | Heimdall 画布跨会话原子持久化与恢复 | ✅ 完成 |
 | M4-B2 | 真实 KiCad/CadQuery 工具链接入：STEP 导出 + BRep 几何/干涉 | ✅ 完成 |
+| M6 | Thor ERC/DRC JSON 报告 + Magni 线性静力 FEA / 热阻软约束 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -32,6 +33,8 @@ M5-A 验证：同一批留痕按 `code` / `stage` / `field` / `tool` 精确命�
 M4-B2 验证：KiCad 10.0.8 + CadQuery 2.8.0 环境下，Thor 把最小 `.kicad_pcb` 导出为 STEP（板体 612 mm³），Magni 的 `magni_geometry_check` 对 STEP 做 BRep 检查——正常装配通过、重叠报 `COMPONENT_OVERLAP`（300 mm³）、越界报 `OUT_OF_ENCLOSURE`；失败经 `hermod/executor-result` 写入 Kvasir B 级留痕。
 
 M5-B 验证：DSH 进程 A 创建并推进画布到 `Proposed` 后退出；进程 B 仅凭 `canvasPath` 启动即恢复同一画布（revision 4、契约、`manual_supply` 解答、5 条历史完整）。
+
+M6 验证：ERC 0 违规通过；DRC 正常板 0 error / 1 warning 通过；短路夹具报 2 个 `DRC_ERROR`；FEA 悬臂梁 1.855 mm / 60 MPa / SF 4.6 通过，100 N 超限报 `STRESS_LIMIT_EXCEEDED`；热阻 28.7 °C 通过，27 °C 上限报 `THERMAL_LIMIT_EXCEEDED`；3 条失败结果写入 Kvasir B 级留痕。
 
 ## Bundle 结构
 
