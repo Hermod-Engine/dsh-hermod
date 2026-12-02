@@ -20,13 +20,18 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M4-A | Mimir 只读检索 + S/A 推荐接入 Heimdall | ✅ 完成 |
 | M4-B1 | B → P 确定性晋升 + P → A/Rejected 人工审核，P 永不推荐 | ✅ 完成 |
 | M5-A | B 级留痕结构化检索（stage/field/code/executor/tool）+ 证据强度分档 | ✅ 完成 |
-| M4-B2 | 真实 KiCad/CadQuery 工具链接入 | 待工具链安装 |
+| M5-B | Heimdall 画布跨会话原子持久化与恢复 | ✅ 完成 |
+| M4-B2 | 真实 KiCad/CadQuery 工具链接入：STEP 导出 + BRep 几何/干涉 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
 M4-B1 同样在真实 DSH 中验证：3 条跨天 `KICAD_MISSING` B 级留痕 → 晋升候选 → P（推荐仍不可用）→ 人工批准 A → Mimir 推荐与 Heimdall 决策节点同时出现该 A 级推荐，晋升文件按 `mimir-promotions@1` 落盘。
 
 M5-A 验证：同一批留痕按 `code` / `stage` / `field` / `tool` 精确命中，冲突过滤与错误 executor 返回 0；命中的 B 记录附带与晋升一致的 `target`，候选证据强度为 `medium` 并在 `basis` 中写明规则。
+
+M4-B2 验证：KiCad 10.0.8 + CadQuery 2.8.0 环境下，Thor 把最小 `.kicad_pcb` 导出为 STEP（板体 612 mm³），Magni 的 `magni_geometry_check` 对 STEP 做 BRep 检查——正常装配通过、重叠报 `COMPONENT_OVERLAP`（300 mm³）、越界报 `OUT_OF_ENCLOSURE`；失败经 `hermod/executor-result` 写入 Kvasir B 级留痕。
+
+M5-B 验证：DSH 进程 A 创建并推进画布到 `Proposed` 后退出；进程 B 仅凭 `canvasPath` 启动即恢复同一画布（revision 4、契约、`manual_supply` 解答、5 条历史完整）。
 
 ## Bundle 结构
 
