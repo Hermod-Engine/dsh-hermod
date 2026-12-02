@@ -24,6 +24,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M4-B2 | 真实 KiCad/CadQuery 工具链接入：STEP 导出 + BRep 几何/干涉 | ✅ 完成 |
 | M6 | Thor ERC/DRC JSON 报告 + Magni 线性静力 FEA / 热阻软约束 | ✅ 完成 |
 | M7 | 跨域证据门禁：Heimdall 真实调用 `hermodElectrical` / `hermodMechanical` | ✅ 完成 |
+| M8 | Thor BOM / 网表真实导出 + 六仓库打包与 CI | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -38,6 +39,8 @@ M5-B 验证：DSH 进程 A 创建并推进画布到 `Proposed` 后退出；进�
 M6 验证：ERC 0 违规通过；DRC 正常板 0 error / 1 warning 通过；短路夹具报 2 个 `DRC_ERROR`；FEA 悬臂梁 1.855 mm / 60 MPa / SF 4.6 通过，100 N 超限报 `STRESS_LIMIT_EXCEEDED`；热阻 28.7 °C 通过，27 °C 上限报 `THERMAL_LIMIT_EXCEEDED`；3 条失败结果写入 Kvasir B 级留痕。
 
 M7 验证：`electrical` 阶段由 Heimdall 真实调用 ERC+DRC 后通过并进入 `Proposed`；`mechanical` 阶段真实调用 STEP 几何检查通过；短路板使 `electrical` 阻断为 `executor_failed`，画布保持 `Draft`，并在 `boardPath` 生成 `Critical` 热点；`cross_domain` 的 FEA 失败只生成 `Warning` 热点、`thermal` 通过，阶段仍可推进；门禁触发的 DRC/FEA 失败同样写入 Kvasir。
+
+M8 验证：真实 DSH 进程中 `thor_export_bom` 导出并解析 `bom.csv`（1 行，`R1` / `10k` / `Qty=1`），`thor_export_netlist` 以 `kicadxml` 格式导出 74 行 / 2343 字节网表；两次成功结果均不产生 Kvasir 留痕（默认只回流失败），符合预期。
 
 ## Bundle 结构
 
@@ -100,6 +103,15 @@ M7 验证：`electrical` 阶段由 Heimdall 真实调用 ERC+DRC 后通过并进
 - 根目录不创建 `package.json` / `node_modules`；所有安装、构建、测试在子仓库执行。
 - 子仓库之间只通过 `package.json` 依赖或 Cordis 事件通信，不跨仓库直接 import 源码。
 - Bundle 本身只做组合，不承载电子或机械逻辑。
+
+## 打包与 CI
+
+- Bundle 只发布 `cordis.patch.yml`、`README.md` 与 `package.json`；全部子插件通过 `dependencies` 的版本范围引用。
+- `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，且 `files[]` 包含 patch 文件。
+- `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时执行 `validate` → `npm pack` 并上传 `.tgz` 制品。
+- 五个插件仓库的 CI 统一执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery 的测试在工具链缺失时自动跳过。
+- 所有 CI 工作流先拒绝被跟踪的 `.DS_Store` / `node_modules/`，守住工作区纪律。
+- 组织级模板位于 `.github` 仓库的 `workflow-templates/`（`dsh-plugin-ci.yml` / `dsh-bundle-ci.yml`）。
 
 ## 安装（目标形态）
 

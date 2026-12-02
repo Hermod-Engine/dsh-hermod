@@ -21,5 +21,13 @@
     "dsh-hermod-magni": "^0.1.0",
     "dsh-hermod-mimir": "^0.1.0",
     "dsh-hermod-kvasir": "^0.1.0"
+  },
+  "scripts": {
+    "validate": "node scripts/validate-bundle.mjs",
+    "pack:check": "npm pack --dry-run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hermod-Engine/dsh-hermod.git"
   }
 }
