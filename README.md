@@ -23,6 +23,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M5-B | Heimdall 画布跨会话原子持久化与恢复 | ✅ 完成 |
 | M4-B2 | 真实 KiCad/CadQuery 工具链接入：STEP 导出 + BRep 几何/干涉 | ✅ 完成 |
 | M6 | Thor ERC/DRC JSON 报告 + Magni 线性静力 FEA / 热阻软约束 | ✅ 完成 |
+| M7 | 跨域证据门禁：Heimdall 真实调用 `hermodElectrical` / `hermodMechanical` | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -35,6 +36,8 @@ M4-B2 验证：KiCad 10.0.8 + CadQuery 2.8.0 环境下，Thor 把最小 `.kicad_
 M5-B 验证：DSH 进程 A 创建并推进画布到 `Proposed` 后退出；进程 B 仅凭 `canvasPath` 启动即恢复同一画布（revision 4、契约、`manual_supply` 解答、5 条历史完整）。
 
 M6 验证：ERC 0 违规通过；DRC 正常板 0 error / 1 warning 通过；短路夹具报 2 个 `DRC_ERROR`；FEA 悬臂梁 1.855 mm / 60 MPa / SF 4.6 通过，100 N 超限报 `STRESS_LIMIT_EXCEEDED`；热阻 28.7 °C 通过，27 °C 上限报 `THERMAL_LIMIT_EXCEEDED`；3 条失败结果写入 Kvasir B 级留痕。
+
+M7 验证：`electrical` 阶段由 Heimdall 真实调用 ERC+DRC 后通过并进入 `Proposed`；`mechanical` 阶段真实调用 STEP 几何检查通过；短路板使 `electrical` 阻断为 `executor_failed`，画布保持 `Draft`，并在 `boardPath` 生成 `Critical` 热点；`cross_domain` 的 FEA 失败只生成 `Warning` 热点、`thermal` 通过，阶段仍可推进；门禁触发的 DRC/FEA 失败同样写入 Kvasir。
 
 ## Bundle 结构
 
@@ -81,6 +84,7 @@ M6 验证：ERC 0 违规通过；DRC 正常板 0 error / 1 warning 通过；短�
 - Heimdall → `hermod/canvas-event`
 - Thor / Magni → `hermod/executor-result`
 - Heimdall → `ctx.get('hermodKnowledge')` → Mimir 推荐服务（策展 S/A + 人工批准的 A 级晋升；P/Rejected 不参与）
+- Heimdall → `ctx.get('hermodElectrical')` → Thor ERC/DRC 证据；`ctx.get('hermodMechanical')` → Magni 几何证据
 - 执行器统一证据：`{ passed, evidence, library_version, errors, details }`
 
 载荷为纯 JSON，插件之间不直接 import 源码。
