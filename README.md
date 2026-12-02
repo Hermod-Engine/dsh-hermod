@@ -17,9 +17,16 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M1 | Heimdall 插件骨架、`hermod_advance_stage`、CCS 画布状态机 | ✅ 完成 |
 | M2 | Thor 电子执行器、JSON → Python 子进程 → 结构化证据 | ✅ 完成 |
 | M3 | 选型 → Thor → STEP 探测 → Magni 干涉 → Kvasir 留痕，CCS 决策解答/预览 | ✅ 完成 |
-| M4 | Mimir 知识分档/推荐、真实 KiCad/CadQuery 工具链 | 待规划 |
+| M4-A | Mimir 只读检索 + S/A 推荐接入 Heimdall | ✅ 完成 |
+| M4-B1 | B → P 确定性晋升 + P → A/Rejected 人工审核，P 永不推荐 | ✅ 完成 |
+| M5-A | B 级留痕结构化检索（stage/field/code/executor/tool）+ 证据强度分档 | ✅ 完成 |
+| M4-B2 | 真实 KiCad/CadQuery 工具链接入 | 待工具链安装 |
 
-M3 已在一个真实 DSH 进程中验证：Heimdall 阻断 → 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕。
+M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
+
+M4-B1 同样在真实 DSH 中验证：3 条跨天 `KICAD_MISSING` B 级留痕 → 晋升候选 → P（推荐仍不可用）→ 人工批准 A → Mimir 推荐与 Heimdall 决策节点同时出现该 A 级推荐，晋升文件按 `mimir-promotions@1` 落盘。
+
+M5-A 验证：同一批留痕按 `code` / `stage` / `field` / `tool` 精确命中，冲突过滤与错误 executor 返回 0；命中的 B 记录附带与晋升一致的 `target`，候选证据强度为 `medium` 并在 `basis` 中写明规则。
 
 ## Bundle 结构
 
@@ -38,6 +45,8 @@ M3 已在一个真实 DSH 进程中验证：Heimdall 阻断 → 决策解答写�
       name: dsh-hermod-magni
       config:
         pythonPath: python3
+    - id: hermod-mimir
+      name: dsh-hermod-mimir
     - id: hermod-kvasir
       name: dsh-hermod-kvasir
       config:
@@ -53,6 +62,7 @@ M3 已在一个真实 DSH 进程中验证：Heimdall 阻断 → 决策解答写�
     "dsh-hermod-heimdall": "^0.1.0",
     "dsh-hermod-thor": "^0.1.0",
     "dsh-hermod-magni": "^0.1.0",
+    "dsh-hermod-mimir": "^0.1.0",
     "dsh-hermod-kvasir": "^0.1.0"
   }
 }
@@ -62,6 +72,7 @@ M3 已在一个真实 DSH 进程中验证：Heimdall 阻断 → 决策解答写�
 
 - Heimdall → `hermod/canvas-event`
 - Thor / Magni → `hermod/executor-result`
+- Heimdall → `ctx.get('hermodKnowledge')` → Mimir 推荐服务（策展 S/A + 人工批准的 A 级晋升；P/Rejected 不参与）
 - 执行器统一证据：`{ passed, evidence, library_version, errors, details }`
 
 载荷为纯 JSON，插件之间不直接 import 源码。

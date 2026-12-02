@@ -19,6 +19,7 @@
     "dsh-hermod-heimdall": "^0.1.0",
     "dsh-hermod-thor": "^0.1.0",
     "dsh-hermod-magni": "^0.1.0",
+    "dsh-hermod-mimir": "^0.1.0",
     "dsh-hermod-kvasir": "^0.1.0"
   }
 }
