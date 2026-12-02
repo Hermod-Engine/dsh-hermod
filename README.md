@@ -25,6 +25,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M6 | Thor ERC/DRC JSON 报告 + Magni 线性静力 FEA / 热阻软约束 | ✅ 完成 |
 | M7 | 跨域证据门禁：Heimdall 真实调用 `hermodElectrical` / `hermodMechanical` | ✅ 完成 |
 | M8 | Thor BOM / 网表真实导出 + 六仓库打包与 CI | ✅ 完成 |
+| M9-P0 | 专属设计画布：主面板、需求表单、模块拖拽、CCS、修订输入框 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -67,6 +68,8 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
       name: dsh-hermod-kvasir
       config:
         maxRecords: 500
+    - id: hermod-canvas
+      name: dsh-hermod-canvas
 ```
 
 `package.json` 中声明：
@@ -79,7 +82,8 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
     "dsh-hermod-thor": "^0.1.0",
     "dsh-hermod-magni": "^0.1.0",
     "dsh-hermod-mimir": "^0.1.0",
-    "dsh-hermod-kvasir": "^0.1.0"
+    "dsh-hermod-kvasir": "^0.1.0",
+    "dsh-hermod-canvas": "^0.1.0"
   }
 }
 ```

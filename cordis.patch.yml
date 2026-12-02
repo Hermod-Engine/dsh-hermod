@@ -21,3 +21,6 @@
       name: dsh-hermod-kvasir
       config:
         maxRecords: 500
+
+    - id: hermod-canvas
+      name: dsh-hermod-canvas
