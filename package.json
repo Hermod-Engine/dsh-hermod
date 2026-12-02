@@ -1,0 +1,24 @@
+{
+  "name": "dsh-hermod",
+  "version": "0.1.0",
+  "description": "Hermod product bundle: composes the Heimdall gate, Thor/Magni executors, Mimir knowledge base, and Kvasir reflux.",
+  "type": "module",
+  "files": [
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "dsh-hermod-heimdall": "^0.1.0",
+    "dsh-hermod-thor": "^0.1.0",
+    "dsh-hermod-magni": "^0.1.0",
+    "dsh-hermod-kvasir": "^0.1.0"
+  }
+}

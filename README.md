@@ -16,9 +16,12 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 |---|---|---|
 | M1 | Heimdall 插件骨架、`hermod_advance_stage`、CCS 画布状态机 | ✅ 完成 |
 | M2 | Thor 电子执行器、JSON → Python 子进程 → 结构化证据 | ✅ 完成 |
-| M3 | 短链闭环：选型 → Thor → STEP → Magni → Kvasir | 待开始 |
+| M3 | 选型 → Thor → STEP 探测 → Magni 干涉 → Kvasir 留痕，CCS 决策解答/预览 | ✅ 完成 |
+| M4 | Mimir 知识分档/推荐、真实 KiCad/CadQuery 工具链 | 待规划 |
 
-## Bundle 结构（目标形态）
+M3 已在一个真实 DSH 进程中验证：Heimdall 阻断 → 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕。
+
+## Bundle 结构
 
 ```yaml
 # cordis.patch.yml
@@ -29,21 +32,39 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
         autoPropose: true
     - id: hermod-thor
       name: dsh-hermod-thor
+      config:
+        pythonPath: python3
     - id: hermod-magni
       name: dsh-hermod-magni
-    - id: hermod-mimir
-      name: dsh-hermod-mimir
+      config:
+        pythonPath: python3
     - id: hermod-kvasir
       name: dsh-hermod-kvasir
+      config:
+        maxRecords: 500
 ```
 
 `package.json` 中声明：
 
 ```json
 {
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "dependencies": {
+    "dsh-hermod-heimdall": "^0.1.0",
+    "dsh-hermod-thor": "^0.1.0",
+    "dsh-hermod-magni": "^0.1.0",
+    "dsh-hermod-kvasir": "^0.1.0"
+  }
 }
 ```
+
+## 跨插件契约
+
+- Heimdall → `hermod/canvas-event`
+- Thor / Magni → `hermod/executor-result`
+- 执行器统一证据：`{ passed, evidence, library_version, errors, details }`
+
+载荷为纯 JSON，插件之间不直接 import 源码。
 
 ## 版本策略
 
@@ -54,7 +75,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 ## 开发纪律
 
 - 根目录不创建 `package.json` / `node_modules`；所有安装、构建、测试在子仓库执行。
-- 子仓库之间只通过 `package.json` 依赖引用，不跨仓库直接 import 源码。
+- 子仓库之间只通过 `package.json` 依赖或 Cordis 事件通信，不跨仓库直接 import 源码。
 - Bundle 本身只做组合，不承载电子或机械逻辑。
 
 ## 安装（目标形态）
@@ -64,4 +85,4 @@ dsh plugin --profile hermod add dsh-hermod
 dsh --profile hermod
 ```
 
-当前 M2 阶段仍通过 `--patch` overlay 挂载本地构建产物，具体命令见各插件仓库 README。
+Hermod 插件尚未发布到 npm；本地开发用 `--patch` overlay 挂载各子仓库的 `lib/index.js`，具体命令见各插件 README。

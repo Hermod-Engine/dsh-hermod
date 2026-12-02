@@ -1,0 +1,20 @@
+- insert:
+    - id: hermod-heimdall
+      name: dsh-hermod-heimdall
+      config:
+        autoPropose: true
+
+    - id: hermod-thor
+      name: dsh-hermod-thor
+      config:
+        pythonPath: python3
+
+    - id: hermod-magni
+      name: dsh-hermod-magni
+      config:
+        pythonPath: python3
+
+    - id: hermod-kvasir
+      name: dsh-hermod-kvasir
+      config:
+        maxRecords: 500
