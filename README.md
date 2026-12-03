@@ -47,6 +47,8 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M14-C | BOM 聚合与采购完整性门禁：数量/报价/风险汇总，缺选型与库存/MOQ/交期检查 | ✅ 完成 |
 | M15-A | 实机调试与静默回流：症状定位到功能卡、证据驱动的建议确认、`debug-confirmed` B 级留痕与 `CANVAS_DEBUG_CONFIRMED` 检索目标 | ✅ 完成 |
 | M15-B | 升级提案窗口：通过调试后生成确定性升级提案，选中项转为 `upgrade.<cardId>` CCS 决策节点并进入下一轮提案 | ✅ 完成 |
+| M16-A | 工程图工作区：Heimdall 只读 `canvas.workspace` 四层投影（产品→域→卡→产物），画布单一层级图、阶段镜头、工程大纲与 Inspector | ✅ 完成 |
+| M16-B | 图纸生成工作流：Thor `thor_export_pcb` + Magni `magni_export_drawing`，Heimdall `drawings.generate/preview` 写入 `contract.drawings`，画布图纸标签与串行任务队列 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
