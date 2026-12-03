@@ -54,6 +54,8 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M17-A | 升级决策执行：`upgrade.<cardId>` 节点携带 `upgrade` 元数据，apply 写入卡片 `upgrades/acceptance`，defer 写入 `deferredUpgrades` 并生成 Warning 热点 | ✅ 完成 |
 | M17-B | 选型硬约束：候选资格（必需属性/端口 + `selectionConstraints`）过滤、主选型锁定、替代料同规则校验、BOM 约束违规 warning | ✅ 完成 |
 | M17-C | 固件产物：工作区 `firmware` 节点、`firmware.check` 清单检查（manifest/entry/sources/路径安全）与失败 Critical 下一动作 | ✅ 完成 |
+| M17-D | 冷启动工程项：`doctor` 预检、`install-beta` profile 安装器、Hello Hermod 示例工程、诊断包、本地指标、画布 `.bak` 备份、20 类选型候选池与 11 条种子 S/A 知识 | ✅ 完成 |
+| M17-E | 组织门户：`.github/profile` 组织主页、静态门户、本机安装指南、冷启动检查清单、状态页与内测反馈模板 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -140,18 +142,32 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 
 ## 打包与 CI
 
-- Bundle 只发布 `cordis.patch.yml`、`README.md` 与 `package.json`；全部子插件通过 `dependencies` 的版本范围引用。
-- `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，且 `files[]` 包含 patch 文件。
-- `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时执行 `validate` → `npm pack` 并上传 `.tgz` 制品。
+- Bundle 发布 `cordis.patch.yml`、`README.md`、`package.json`、`scripts/{doctor,install-beta,sample,validate-bundle}.mjs` 与 `examples/hello-hermod`；全部子插件通过 `dependencies` 的版本范围引用。
+- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，9 个用例）。
+- `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，`files[]` 包含 patch、诊断脚本与示例，且示例必需文件齐全。
+- `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时执行 `test` → `validate` → `npm pack` 并上传 `.tgz` 制品。
 - 五个插件仓库的 CI 统一执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery 的测试在工具链缺失时自动跳过。
 - 所有 CI 工作流先拒绝被跟踪的 `.DS_Store` / `node_modules/`，守住工作区纪律。
 - 组织级模板位于 `.github` 仓库的 `workflow-templates/`（`dsh-plugin-ci.yml` / `dsh-bundle-ci.yml`）。
 
-## 安装（目标形态）
+## 冷启动安装（本机 profile）
+
+Hermod 插件尚未发布到 npm。内测使用七个本地 tarball（Bundle + 六插件）与安装器：
 
 ```sh
-dsh plugin --profile hermod add dsh-hermod
+# 1. 分别在七个仓库执行 pnpm install && npm pack --pack-destination ../dist
+# 2. 预检
+node scripts/doctor.mjs
+# 3. 合并 profile manifest 并安装（pnpm.overrides 钉住本地 tarball）
+node scripts/install-beta.mjs --tarballs ../dist --profile hermod
+# 4. 启动
 dsh --profile hermod
 ```
 
-Hermod 插件尚未发布到 npm；本地开发用 `--patch` overlay 挂载各子仓库的 `lib/index.js`，具体命令见各插件 README。
+- `doctor` 检查 Node、DSH CLI、KiCad、CadQuery、DSH_HOME 写权限、画布存储与磁盘；缺失工具给出修复命令，硬阻断才返回 `FAIL`。
+- `install-beta --dry-run --json` 只输出 profile 计划，不写盘；正式安装前会把原 `package.json` 备份为 `.bak`。
+- `sample` 生成 Hello Hermod 示例并解析绝对路径：`node scripts/sample.mjs --to ~/hermod-sample`。
+- 画布顶部「诊断包」导出本地 JSON（快照、工程图、指标、Kvasir 留痕），不上传。
+- 详细步骤、版本锚点与数据边界见 `.github/docs/onboarding-local.md`。
+
+本地开发仍可用 `--patch` overlay 挂载各子仓库的 `lib/index.js`，具体命令见各插件 README。

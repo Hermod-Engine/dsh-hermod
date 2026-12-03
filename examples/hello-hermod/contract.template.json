@@ -1,0 +1,63 @@
+{
+  "requirement": {
+    "name": "Hello Hermod",
+    "title": "Hello Hermod 环境监测节点",
+    "useCase": "室内温湿度监测，USB 5V 供电，ABS 外壳",
+    "constraints": {
+      "enclosure": "120x80x30mm",
+      "supply": "USB 5V",
+      "firmware": "ESP-IDF 5.x"
+    }
+  },
+  "title": "Hello Hermod 环境监测节点",
+  "useCase": "室内温湿度监测，USB 5V 供电，ABS 外壳",
+  "constraints": {
+    "enclosure": "120x80x30mm",
+    "supply": "USB 5V"
+  },
+  "components": [
+    {
+      "refDes": "R1",
+      "mpn": "RC0402-10K",
+      "manufacturer": "Yageo",
+      "quantity": 2
+    }
+  ],
+  "powerBudget": {
+    "inputVoltage": 5,
+    "peakCurrentA": 0.5
+  },
+  "netlist": {
+    "format": "kicad",
+    "path": "__HERMOD_SAMPLE__/board/board.kicad_sch"
+  },
+  "bom": [
+    {
+      "refDes": "R1",
+      "mpn": "RC0402-10K",
+      "manufacturer": "Yageo",
+      "quantity": 2
+    }
+  ],
+  "schematicPath": "__HERMOD_SAMPLE__/board/board.kicad_sch",
+  "boardPath": "__HERMOD_SAMPLE__/board/board.kicad_pcb",
+  "stepPath": "__HERMOD_SAMPLE__/mechanical/part-a.step",
+  "firmwarePath": "__HERMOD_SAMPLE__/firmware",
+  "enclosure": {
+    "interior": { "x": 120, "y": 80, "z": 30 },
+    "obstacles": []
+  },
+  "mounting": {
+    "holes": [
+      { "x": 10, "y": 10, "diameter": 3.2 },
+      { "x": 110, "y": 10, "diameter": 3.2 }
+    ]
+  },
+  "interfaces": [
+    { "name": "USB-C", "kind": "usb", "location": "side" },
+    { "name": "I2C sensor", "kind": "i2c", "location": "internal" }
+  ],
+  "findings": [
+    "示例项目：首次调试记录占位，提交真实现象后再确认。"
+  ]
+}

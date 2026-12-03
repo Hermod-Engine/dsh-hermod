@@ -63,6 +63,39 @@ if (!existsSync(packagePath)) {
   if (!files.includes('cordis.patch.yml')) {
     fail('PATCH_NOT_PACKED', 'package.json files[] must include cordis.patch.yml.')
   }
+
+  const tooling = ['doctor', 'sample', 'install-beta']
+  for (const name of tooling) {
+    const script = join(root, 'scripts', `${name}.mjs`)
+    if (!existsSync(script)) fail('BETA_SCRIPT_MISSING', `scripts/${name}.mjs is missing.`)
+    if (!files.includes(`scripts/${name}.mjs`)) {
+      fail('BETA_SCRIPT_NOT_PACKED', `package.json files[] must include scripts/${name}.mjs.`)
+    }
+    if (manifest.scripts?.[name] !== `node scripts/${name}.mjs`) {
+      fail(
+        'BETA_SCRIPT_UNDECLARED',
+        `package.json scripts.${name} must run scripts/${name}.mjs.`,
+      )
+    }
+  }
+
+  const examples = join(root, 'examples', 'hello-hermod')
+  const requiredExamples = [
+    'contract.template.json',
+    'board/board.kicad_sch',
+    'board/board.kicad_pcb',
+    'mechanical/part-a.step',
+    'firmware/hermod.firmware.json',
+  ]
+  for (const relative of requiredExamples) {
+    if (!existsSync(join(examples, relative))) {
+      fail('EXAMPLE_MISSING', `examples/hello-hermod/${relative} is missing.`)
+    }
+  }
+  if (!files.includes('examples')) {
+    fail('EXAMPLES_NOT_PACKED', 'package.json files[] must include examples.')
+  }
+  facts.examples = requiredExamples.length
 }
 
 const report = {

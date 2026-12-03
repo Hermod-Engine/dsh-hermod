@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { formatReport, parseSemver, runChecks } from './doctor.mjs'
+
+function home() {
+  const dir = mkdtempSync(join(tmpdir(), 'hermod-doctor-'))
+  mkdirSync(join(dir, 'profiles', 'hermod'), { recursive: true })
+  writeFileSync(
+    join(dir, 'profiles', 'hermod', 'package.json'),
+    JSON.stringify({ dependencies: { 'dsh-hermod': '^0.1.0' } }),
+  )
+  writeFileSync(
+    join(dir, 'hermod-canvases.json'),
+    JSON.stringify({ version: 1, canvases: [] }),
+  )
+  return dir
+}
+
+function runner(responses) {
+  return (command, args) => {
+    const output = responses(command, args)
+    return output === undefined
+      ? { ok: false, status: 127, stdout: '', stderr: 'not found' }
+      : { ok: true, status: 0, stdout: `${output}\n`, stderr: '' }
+  }
+}
+
+const healthyRunner = runner((command) => {
+  if (command === 'dsh') return 'dsh/0.2.2-rc.5'
+  if (command === 'kicad-cli') return '10.0.8'
+  if (command === 'python3') return '2.8.0'
+  return undefined
+})
+
+test('parseSemver keeps prerelease and raw version', () => {
+  assert.deepEqual(parseSemver('dsh/0.2.2-rc.5'), {
+    major: 0,
+    minor: 2,
+    patch: 2,
+    prerelease: 'rc.5',
+    raw: '0.2.2-rc.5',
+  })
+  assert.equal(parseSemver('no version'), undefined)
+})
+
+test('healthy machine is ready', () => {
+  const dir = home()
+  const report = runChecks({
+    env: { DSH_HOME: dir },
+    home: dir,
+    cwd: dir,
+    nodeVersion: '22.20.0',
+    run: healthyRunner,
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  })
+  assert.equal(report.passed, true)
+  assert.equal(report.ready, true)
+  assert.equal(report.counts.fail, 0)
+  assert.equal(report.counts.warn, 0)
+  assert.ok(report.checks.some((entry) => entry.id === 'cadquery' && entry.status === 'pass'))
+  assert.match(formatReport(report), /READY/)
+})
+
+test('missing toolchain warns but does not block the canvas', () => {
+  const dir = home()
+  const report = runChecks({
+    env: { DSH_HOME: dir },
+    home: dir,
+    cwd: dir,
+    nodeVersion: '22.20.0',
+    run: () => ({ ok: false, status: 127, stderr: 'not found' }),
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  })
+  assert.equal(report.passed, true)
+  assert.equal(report.ready, false)
+  assert.deepEqual(
+    report.checks.filter((entry) => entry.status === 'warn').map((entry) => entry.id).sort(),
+    ['cadquery', 'dsh', 'kicad'],
+  )
+  assert.ok(report.fixes.some((entry) => entry.id === 'kicad'))
+})
+
+test('corrupt canvas store and old Node are hard blockers', () => {
+  const dir = home()
+  writeFileSync(join(dir, 'hermod-canvases.json'), '{not json')
+  const report = runChecks({
+    env: { DSH_HOME: dir },
+    home: dir,
+    cwd: dir,
+    nodeVersion: '18.19.0',
+    run: healthyRunner,
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  })
+  assert.equal(report.passed, false)
+  assert.deepEqual(
+    report.checks.filter((entry) => entry.status === 'fail').map((entry) => entry.id).sort(),
+    ['canvas-store', 'node'],
+  )
+  assert.match(formatReport(report), /BLOCKED/)
+})

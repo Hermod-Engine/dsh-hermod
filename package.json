@@ -5,7 +5,12 @@
   "type": "module",
   "files": [
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "examples",
+    "scripts/doctor.mjs",
+    "scripts/install-beta.mjs",
+    "scripts/sample.mjs",
+    "scripts/validate-bundle.mjs"
   ],
   "engines": {
     "dsh": ">=0.2.2-rc.5 <0.3.0"
@@ -24,6 +29,10 @@
     "dsh-hermod-canvas": "^0.1.0"
   },
   "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "install-beta": "node scripts/install-beta.mjs",
+    "sample": "node scripts/sample.mjs",
+    "test": "node --test scripts/doctor.test.mjs scripts/install-beta.test.mjs scripts/sample.test.mjs",
     "validate": "node scripts/validate-bundle.mjs",
     "pack:check": "npm pack --dry-run"
   },
