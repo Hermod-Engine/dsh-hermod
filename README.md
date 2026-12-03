@@ -40,6 +40,8 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M11-B | 违规定位：ERC/DRC 违规提取 `refs`/`nets`，证据卡「定位原理图」自动放大并高亮元件/网络；修复 ERC 从 `sheets[].violations` 读取 | ✅ 完成 |
 | M12-A | DRC 焊盘映射：Thor 解析 `.kicad_pcb` 封装/焊盘 UUID，把违规 item 映射为 `ref`/`pin`/`net`（位置+网络回退），返回 `pcbMapping` | ✅ 完成 |
 | M12-B | 引脚级定位：画布用 ERC item UUID 与 DRC `ref+pin` 对齐 `pins[]`，在原理图上标记具体引脚 | ✅ 完成 |
+| M13-P0 | 设计树骨架：`CanvasSnapshot.tree`（树形功能卡 + 依赖边）、确定性 17 卡模板与结构校验，画布只读树视图 | ✅ 完成 |
+| M13-P1 | 设计树编辑：拖拽改父级、端口连线/断开、卡片接受/拒绝与就绪度阻塞原因 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
