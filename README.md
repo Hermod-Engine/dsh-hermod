@@ -42,6 +42,9 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M12-B | 引脚级定位：画布用 ERC item UUID 与 DRC `ref+pin` 对齐 `pins[]`，在原理图上标记具体引脚 | ✅ 完成 |
 | M13-P0 | 设计树骨架：`CanvasSnapshot.tree`（树形功能卡 + 依赖边）、确定性 17 卡模板与结构校验，画布只读树视图 | ✅ 完成 |
 | M13-P1 | 设计树编辑：拖拽改父级、端口连线/断开、卡片接受/拒绝与就绪度阻塞原因 | ✅ 完成 |
+| M14-A | 选型类型注册表与候选池：多级类型、卡片主选型/替代料契约、Mimir LCSC 优先候选 + 契约 BOM 合并 | ✅ 完成 |
+| M14-B | 画布选型交互：类型切换、候选搜索、主选型绑定与替代料管理 | ✅ 完成 |
+| M14-C | BOM 聚合与采购完整性门禁：数量/报价/风险汇总，缺选型与库存/MOQ/交期检查 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
