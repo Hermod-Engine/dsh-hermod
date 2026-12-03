@@ -49,6 +49,11 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M15-B | 升级提案窗口：通过调试后生成确定性升级提案，选中项转为 `upgrade.<cardId>` CCS 决策节点并进入下一轮提案 | ✅ 完成 |
 | M16-A | 工程图工作区：Heimdall 只读 `canvas.workspace` 四层投影（产品→域→卡→产物），画布单一层级图、阶段镜头、工程大纲与 Inspector | ✅ 完成 |
 | M16-B | 图纸生成工作流：Thor `thor_export_pcb` + Magni `magni_export_drawing`，Heimdall `drawings.generate/preview` 写入 `contract.drawings`，画布图纸标签与串行任务队列 | ✅ 完成 |
+| M16-C | 统一工程图工作区：删除经典面板与视图切换，需求/契约/门禁/修订迁入图内 Inspector，卡片拖拽改父级与端口连线 | ✅ 完成 |
+| M16-D | 驾驶舱交互：`canvas.list` 标题、画布切换/新建、`⌘K` 搜索、历史时间线、缩略图、窄屏布局、冲突重载与嵌套卡布局修复 | ✅ 完成 |
+| M17-A | 升级决策执行：`upgrade.<cardId>` 节点携带 `upgrade` 元数据，apply 写入卡片 `upgrades/acceptance`，defer 写入 `deferredUpgrades` 并生成 Warning 热点 | ✅ 完成 |
+| M17-B | 选型硬约束：候选资格（必需属性/端口 + `selectionConstraints`）过滤、主选型锁定、替代料同规则校验、BOM 约束违规 warning | ✅ 完成 |
+| M17-C | 固件产物：工作区 `firmware` 节点、`firmware.check` 清单检查（manifest/entry/sources/路径安全）与失败 Critical 下一动作 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
