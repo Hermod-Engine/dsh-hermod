@@ -36,6 +36,8 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M10-A | 原理图视图：Thor `thor_export_schematic`（SVG + kicadsexpr 网表解析）、Heimdall `canvas.schematic`、画布网表高亮与缩放 | ✅ 完成 |
 | M10-B | 客户端测试：官方 `@deepseek-ai/dsh-client-test-runtime` + jsdom 挂载真实画布组件与假 RPC | ✅ 完成 |
 | M10-C | 澄清留痕回归：Kvasir `decision-resolved`/热点/门禁确定性三元组，Mimir 按 `refs.field` 生成 `CANVAS_DECISION_RESOLVED` 目标 | ✅ 完成 |
+| M11-A | 导线级网络高亮：Thor 解析 `.kicad_sch` 连通性返回 `wires`/`pins`，画布按坐标高亮 SVG 导线 | ✅ 完成 |
+| M11-B | 违规定位：ERC/DRC 违规提取 `refs`/`nets`，证据卡「定位原理图」自动放大并高亮元件/网络；修复 ERC 从 `sheets[].violations` 读取 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
