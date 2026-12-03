@@ -33,6 +33,9 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M9-P5 | 装配体网格与证据定位：多部件着色、`interferenceRegions` 红框、DRC 位置红点 | ✅ 完成 |
 | M9-P6 | 证据到几何的定位联动：证据卡「定位几何」聚焦干涉区/DRC 点并黄色高亮、几何标注列表（干涉体积、DRC 错误码）、清除定位 | ✅ 完成 |
 | M9-P7 | 证据↔几何双向定位：场景内点选干涉框/DRC 标记反查证据卡、标注来源横幅、3D 装配 / PCB 顶视多视图切换 | ✅ 完成 |
+| M10-A | 原理图视图：Thor `thor_export_schematic`（SVG + kicadsexpr 网表解析）、Heimdall `canvas.schematic`、画布网表高亮与缩放 | ✅ 完成 |
+| M10-B | 客户端测试：官方 `@deepseek-ai/dsh-client-test-runtime` + jsdom 挂载真实画布组件与假 RPC | ✅ 完成 |
+| M10-C | 澄清留痕回归：Kvasir `decision-resolved`/热点/门禁确定性三元组，Mimir 按 `refs.field` 生成 `CANVAS_DECISION_RESOLVED` 目标 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
