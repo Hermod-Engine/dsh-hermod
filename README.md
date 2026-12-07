@@ -66,6 +66,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M19-F | 全平台适配：Thor 共享 `scripts/toolchain.py`（macOS/Linux/Windows KiCad 定位）、Thor/Magni 平台默认 Python 与 `HERMOD_PYTHON`、doctor 跨平台探测与修复提示、安装器 `pnpm.cmd`、CI 三平台矩阵 | ✅ 完成 |
 | M19-H | Linux 实机回归：Ubuntu 24.04 arm64 + Node 22 单测 / Node 24 安装态 + 真实 KiCad 10.0.8 / CadQuery 2.8，七仓库 271 测试与构建全绿；Windows 实机暂缓（单元测试与 CI 矩阵覆盖） | ✅ Linux / ⏳ Windows |
 | M19-I | Linux 安装态回归：发现并修正 DSH 的 Node ≥24.9 要求（doctor/engines/CI/文档），七 tarball 装入全新 profile，真实 ERC/DRC、CadQuery geometry、制造包、交付清单、模拟报价下单与工程图 RPC 全部通过；272 测试 | ✅ 完成 |
+| M20-A | 升级后选型复核：升级 apply 自动生成 `selection-review.<cardId>` 决策（keep / switch:<mpn> / defer），切换复用硬约束复检，结果写入卡片 `selectionReviews[]`，暂缓生成 Warning 热点；模型工具与画布共用服务路径 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -92,6 +93,8 @@ M19-B1 验证：真实 DSH 中画布绑定 ESP32-S3（数量 1000）后连续刷
 M19-C 验证：真实 DSH 中对夹具板运行 `manufacturing.generate`——KiCad 10.0.8 导出 4 个 Gerber（含 Edge.Cuts）、1 个 Excellon 钻孔与 1 行 CSV 坐标，共 3353 字节，就绪检查通过并写回 `contract.manufacturing`；`manufacturing.check` 复查通过；删除一个 Gerber 后复查返回 `MANUFACTURING_FILE_MISSING` 并保留 BOM warning；画布「制造包」Inspector 显示 READY、文件清单与体积，删除后显示 BLOCKED，无控制台错误。
 
 M19-E 验证：在同一就绪制造包上，`manufacturing.quote` 以 100 片、`express` 场景返回单价 ¥225.15、合计 ¥22569、交期 2 天、拼板 16 片，并写入 `contract.manufacturingQuote`；`manufacturing.order` 返回 `SIM-700A6966`、包指纹 `62509511…` 并写入回执，订单状态为 `simulated`；`economy` 场景单价 ¥101.4、交期 11 天。空画布报价与未报价下单均返回 `CANVAS_MANUFACTURING_NOT_READY`，全程无网络上传。画布经济场景报价 5 片 ¥661.6/11 天并下单 `SIM-4485C0D7`，无控制台错误。
+
+M20-A 验证：真实 DSH 中「主控单元」绑定 ESP32-S3、添加 RP2040 替代料并解锁，调试通过后 apply「提升供电余量」自动生成 `selection-review.<cardId>`（keep / switch:RP2040 / defer）。切换后 revision 13、主选型 RP2040、ESP32 回到替代料、`selectionReviews` 记录 `choice=switch`；workspace 的「完成选型复核」作为最高优先级决策动作。另一画布在 UI 点击「暂缓选型复核」后 `selectionReviews` 写入 `choice=defer`，`selection-review.<cardId>` Warning 热点 +1，无控制台错误。测试：Heimdall 155、Canvas 35，合计 282。
 
 M19-D 验证：真实 DSH 中同一夹具板配置 `manufacturingPanel`（100×100 mm，2 mm 间距，5 mm 工艺边）与 50 Ω 微带规则——板框 20×20 mm 闭合，拼板 4×4=16 片、利用率 64%，计算阻抗 53.52 Ω 在 ±5 Ω 内，就绪 READY；`manufacturing.handoff` 生成 7 个文件（板 + 4 Gerber + 钻孔 + 坐标）的 SHA-256 本地交付清单并写回契约。把目标改为 75 Ω 后 DFM 失败（`IMPEDANCE_OUT_OF_TOLERANCE`）、就绪 BLOCKED、交付清单返回 `CANVAS_MANUFACTURING_NOT_READY`；画布 DFM 区块与交付清单按钮显示正常，无控制台错误。
 
