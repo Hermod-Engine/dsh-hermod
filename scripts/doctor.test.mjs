@@ -52,7 +52,7 @@ test('healthy machine is ready', () => {
     env: { DSH_HOME: dir },
     home: dir,
     cwd: dir,
-    nodeVersion: '22.20.0',
+    nodeVersion: '25.4.0',
     run: healthyRunner,
     statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
   })
@@ -70,7 +70,7 @@ test('missing toolchain warns but does not block the canvas', () => {
     env: { DSH_HOME: dir },
     home: dir,
     cwd: dir,
-    nodeVersion: '22.20.0',
+    nodeVersion: '25.4.0',
     run: () => ({ ok: false, status: 127, stderr: 'not found' }),
     statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
   })
@@ -83,14 +83,14 @@ test('missing toolchain warns but does not block the canvas', () => {
   assert.ok(report.fixes.some((entry) => entry.id === 'kicad'))
 })
 
-test('corrupt canvas store and old Node are hard blockers', () => {
+test('corrupt canvas store and Node below 24.9 are hard blockers', () => {
   const dir = home()
   writeFileSync(join(dir, 'hermod-canvases.json'), '{not json')
   const report = runChecks({
     env: { DSH_HOME: dir },
     home: dir,
     cwd: dir,
-    nodeVersion: '18.19.0',
+    nodeVersion: '22.23.5',
     run: healthyRunner,
     statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
   })
@@ -109,7 +109,7 @@ test('Windows install locations are probed after PATH', () => {
     env: { DSH_HOME: dir, ProgramFiles: 'C:\\Program Files' },
     home: dir,
     cwd: dir,
-    nodeVersion: '22.20.0',
+    nodeVersion: '25.4.0',
     platform: 'win32',
     run: runner((command) => {
       if (command === 'dsh') return 'dsh/0.2.2-rc.5'
@@ -130,7 +130,7 @@ test('platform fix hints use native venv and KiCad paths', () => {
     env: { DSH_HOME: dir },
     home: dir,
     cwd: dir,
-    nodeVersion: '22.20.0',
+    nodeVersion: '25.4.0',
     platform: 'win32',
     run: () => ({ ok: false, status: 127, stderr: 'not found' }),
     statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
@@ -148,4 +148,20 @@ test('candidate lists are platform-specific and deduplicated', () => {
   const windows = kicadCliCandidates({ ProgramFiles: 'C:\\Program Files' }, 'win32')
   assert.ok(windows.some((path) => path.toLowerCase().endsWith('kicad-cli.exe')))
   assert.ok(windows.some((path) => path.includes('KiCad')))
+})
+
+test('Node 24.9 is the minimum for the pinned DSH', () => {
+  const dir = home()
+  const base = {
+    env: { DSH_HOME: dir },
+    home: dir,
+    cwd: dir,
+    run: healthyRunner,
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  }
+  const below = runChecks({ ...base, nodeVersion: '24.8.0' })
+  assert.equal(below.passed, false)
+  assert.equal(below.checks.find((entry) => entry.id === 'node').status, 'fail')
+  const atMinimum = runChecks({ ...base, nodeVersion: '24.9.0' })
+  assert.equal(atMinimum.checks.find((entry) => entry.id === 'node').status, 'pass')
 })

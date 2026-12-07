@@ -29,7 +29,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const DOCTOR_VERSION = 'hermod-doctor@0.1.0'
 export const EXPECTED_DSH = '0.2.2-rc.5'
-export const MIN_NODE_MAJOR = 20
+export const MIN_NODE_MAJOR = 24
+export const MIN_NODE_MINOR = 9
 const MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024
 const HARD_MIN_FREE_BYTES = 500 * 1024 * 1024
 
@@ -247,14 +248,15 @@ export function runChecks(options = {}) {
 
   const node = parseSemver(nodeVersion)
   checks.push(
-    node !== undefined && node.major >= MIN_NODE_MAJOR
+    node !== undefined &&
+    (node.major > MIN_NODE_MAJOR || (node.major === MIN_NODE_MAJOR && node.minor >= MIN_NODE_MINOR))
       ? check('node', 'pass', 'Node.js', `v${node.raw}`)
       : check(
           'node',
           'fail',
           'Node.js',
           node === undefined ? nodeVersion : `v${node.raw}`,
-          `安装 Node.js ${MIN_NODE_MAJOR} 或更新版本（LTS 22 推荐）。`,
+          `安装 Node.js ${MIN_NODE_MAJOR}.${MIN_NODE_MINOR} 或更新版本（DSH ${EXPECTED_DSH} 要求 >= ${MIN_NODE_MAJOR}.${MIN_NODE_MINOR}）。`,
         ),
   )
 
