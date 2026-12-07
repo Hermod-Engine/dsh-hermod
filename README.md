@@ -68,6 +68,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M19-I | Linux 安装态回归：发现并修正 DSH 的 Node ≥24.9 要求（doctor/engines/CI/文档），七 tarball 装入全新 profile，真实 ERC/DRC、CadQuery geometry、制造包、交付清单、模拟报价下单与工程图 RPC 全部通过；272 测试 | ✅ 完成 |
 | M20-A | 升级后选型复核：升级 apply 自动生成 `selection-review.<cardId>` 决策（keep / switch:<mpn> / defer），切换复用硬约束复检，结果写入卡片 `selectionReviews[]`，暂缓生成 Warning 热点；模型工具与画布共用服务路径 | ✅ 完成 |
 | M20-B | 复核批量、撤销与历史：`selection.reviews` / `selection.review.batch` / `selection.review.undo`；Dock 批量保留/暂缓，选型面板历史与撤销切换，workspace 节点携带只读 `selectionReviews` | ✅ 完成 |
+| M20-C | 批量撤销与跨画布对比：`selection.review.undo.batch` 原子校验后撤销多卡切换，`selection.reviews.compare` 按卡片对齐主选型/最近复核；Dock 撤销全部，顶部复核对比面板（只读） | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -98,6 +99,8 @@ M19-E 验证：在同一就绪制造包上，`manufacturing.quote` 以 100 片�
 M20-A 验证：真实 DSH 中「主控单元」绑定 ESP32-S3、添加 RP2040 替代料并解锁，调试通过后 apply「提升供电余量」自动生成 `selection-review.<cardId>`（keep / switch:RP2040 / defer）。切换后 revision 13、主选型 RP2040、ESP32 回到替代料、`selectionReviews` 记录 `choice=switch`；workspace 的「完成选型复核」作为最高优先级决策动作。另一画布在 UI 点击「暂缓选型复核」后 `selectionReviews` 写入 `choice=defer`，`selection-review.<cardId>` Warning 热点 +1，无控制台错误。
 
 M20-B 验证：两卡各有待处理复核时，Dock 显示「2 项待处理」，点击「全部暂缓」后 `selection.review.batch` 返回 2 条 resolved、`pendingCount=0`、两卡各写入 `choice=defer` 并生成 2 个 Warning 热点。另一画布切换 ESP32→RP2040 后，`selection.reviews` 返回可撤销切换；UI 点击「撤销切换」后主选型恢复 ESP32-S3、RP2040 回到替代料，历史追加 `choice=undo` 与 `undoesDecisionId`，可撤销状态清空，无控制台错误。测试：Heimdall 158、Canvas 37，合计 287。
+
+M20-C 验证：两卡分别切到 RP2040 后，`selection.review.undo.batch` 返回 `undone=2`、`skipped=[]`，两卡主选型恢复 ESP32-S3，历史追加 undo 且可撤销状态清空；UI Dock 显示「可撤销切换 2 项」，点击「撤销全部切换」后提示「已撤销 2 项」。与另一画布对比返回 2 处差异（主控单元 `selection`、通信接口 `missing`），UI 面板展示各画布 MPN 与最近复核，无控制台错误。测试：Heimdall 160、Canvas 39，合计 291。
 
 M19-D 验证：真实 DSH 中同一夹具板配置 `manufacturingPanel`（100×100 mm，2 mm 间距，5 mm 工艺边）与 50 Ω 微带规则——板框 20×20 mm 闭合，拼板 4×4=16 片、利用率 64%，计算阻抗 53.52 Ω 在 ±5 Ω 内，就绪 READY；`manufacturing.handoff` 生成 7 个文件（板 + 4 Gerber + 钻孔 + 坐标）的 SHA-256 本地交付清单并写回契约。把目标改为 75 Ω 后 DFM 失败（`IMPEDANCE_OUT_OF_TOLERANCE`）、就绪 BLOCKED、交付清单返回 `CANVAS_MANUFACTURING_NOT_READY`；画布 DFM 区块与交付清单按钮显示正常，无控制台错误。
 
