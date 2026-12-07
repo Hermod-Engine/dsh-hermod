@@ -57,6 +57,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M17-D | 冷启动工程项：`doctor` 预检、`install-beta` profile 安装器、Hello Hermod 示例工程、诊断包、本地指标、画布 `.bak` 备份、20 类选型候选池与 11 条种子 S/A 知识 | ✅ 完成 |
 | M17-E | 组织门户：`.github/profile` 组织主页、静态门户、本机安装指南、冷启动检查清单、状态页与内测反馈模板 | ✅ 完成 |
 | M18-A | 采购闭环：`bom.export` 确定性 CSV（含替代料与约束原因）、BOM 替代列、`selection.alternate.promote` 晋升（重新校验硬约束，原主选型回退为替代料） | ✅ 完成 |
+| M19-A | 跨域一致性门禁：设计树连接的方向/类型/电压/协议检查、契约功率预算容量检查、`hermod_check_cross_domain` 只读工具，冲突生成 CCS 决策节点与 Critical 热点 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -73,6 +74,8 @@ M6 验证：ERC 0 违规通过；DRC 正常板 0 error / 1 warning 通过；短�
 M7 验证：`electrical` 阶段由 Heimdall 真实调用 ERC+DRC 后通过并进入 `Proposed`；`mechanical` 阶段真实调用 STEP 几何检查通过；短路板使 `electrical` 阻断为 `executor_failed`，画布保持 `Draft`，并在 `boardPath` 生成 `Critical` 热点；`cross_domain` 的 FEA 失败只生成 `Warning` 热点、`thermal` 通过，阶段仍可推进；门禁触发的 DRC/FEA 失败同样写入 Kvasir。
 
 M8 验证：真实 DSH 进程中 `thor_export_bom` 导出并解析 `bom.csv`（1 行，`R1` / `10k` / `Qty=1`），`thor_export_netlist` 以 `kicadxml` 格式导出 74 行 / 2343 字节网表；两次成功结果均不产生 Kvasir 留痕（默认只回流失败），符合预期。
+
+M19-A 验证：真实 DSH 中生成 17 卡模板，将 `电源分配` 绑定 TPS22918（5.5 V / 2 A）、`主控单元` 绑定 ESP32-S3（3.0–3.6 V），运行 `cross_domain` 门禁——检查 7 条显式连接、17/18 项通过，`5v-out → power-in` 报 `INTERFACE_VOLTAGE_MISMATCH`，画布保持 `Draft`，生成 1 个 `interfaces.<edgeId>` 决策节点（4 个选项）与 1 个 `Critical` 热点，无控制台错误。
 
 M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进全新 profile，再用 Bundle 自带的 `cordis.patch.yml` 启动——ERC/DRC、BOM、网表、STEP 几何四项全部通过。Bundle 自身也作为 tarball 装入第二个 profile（本地 `pnpm.overrides` 指向插件 tarball），`dsh --dump-config` 显示 `# == dsh-hermod` 层正确展开为五个插件行，启动后同样四项通过。这说明包内容、Node 解析、Bundle patch 与跨插件服务在安装态下均可用；正式发布仍需真实 registry 解析依赖。
 
