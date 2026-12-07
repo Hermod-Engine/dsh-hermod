@@ -61,6 +61,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M19-A2 | 固件引脚一致性：`hermod.firmware.json` 可选 `mcuRef`/`pins[]`，`firmware.check` 通过 Thor 原理图引脚比对网络，返回 `pinCheck` 与结构化错误 | ✅ 完成 |
 | M19-B1 | 模拟供应商报价：Mimir `quoteComponent` 确定性模拟器（正常/缺货/涨价/长交期/无报价）、Heimdall `quotes.refresh` 写回选型报价并重算 BOM 风险、画布场景下拉与连续刷新 | ✅ 完成 |
 | M19-C | 制造包：Thor `thor_export_manufacturing`（Gerber/Excellon 钻孔/CSV 坐标）、Heimdall `manufacturing.generate`/`check` 与文件级就绪检查、画布「制造包」产物与 Inspector | ✅ 完成 |
+| M19-D | DFM 与交付清单：Thor `thor_check_dfm`（Edge.Cuts 闭合、拼板/工艺边、微带阻抗）、Heimdall `manufacturing.handoff`（SHA-256、local-only）、画布 DFM 区块与交付清单按钮 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -85,6 +86,8 @@ M19-A2 验证：真实 DSH 中对 `hermod-connected.kicad_sch` 运行 `firmware.
 M19-B1 验证：真实 DSH 中画布绑定 ESP32-S3（数量 1000）后连续刷新模拟报价——`shortage` 库存 500 / 交期 45 天 / ¥22.12，BOM 报库存不足与交期过长；`normal` 库存 2484 / 交期 6 天 / ¥18.43，风险清空；`price-spike` 单价 ¥55.29（3×）；`no-offer` 返回空报价并报 `NO_OFFER`；非法场景返回 `CANVAS_QUOTES_UNAVAILABLE`。画布 BOM 明细连续切换场景均成功，revision 递增且无冲突提示，无控制台错误。实时立创 API 适配器待凭证配置后接入，接口保持不变。
 
 M19-C 验证：真实 DSH 中对夹具板运行 `manufacturing.generate`——KiCad 10.0.8 导出 4 个 Gerber（含 Edge.Cuts）、1 个 Excellon 钻孔与 1 行 CSV 坐标，共 3353 字节，就绪检查通过并写回 `contract.manufacturing`；`manufacturing.check` 复查通过；删除一个 Gerber 后复查返回 `MANUFACTURING_FILE_MISSING` 并保留 BOM warning；画布「制造包」Inspector 显示 READY、文件清单与体积，删除后显示 BLOCKED，无控制台错误。
+
+M19-D 验证：真实 DSH 中同一夹具板配置 `manufacturingPanel`（100×100 mm，2 mm 间距，5 mm 工艺边）与 50 Ω 微带规则——板框 20×20 mm 闭合，拼板 4×4=16 片、利用率 64%，计算阻抗 53.52 Ω 在 ±5 Ω 内，就绪 READY；`manufacturing.handoff` 生成 7 个文件（板 + 4 Gerber + 钻孔 + 坐标）的 SHA-256 本地交付清单并写回契约。把目标改为 75 Ω 后 DFM 失败（`IMPEDANCE_OUT_OF_TOLERANCE`）、就绪 BLOCKED、交付清单返回 `CANVAS_MANUFACTURING_NOT_READY`；画布 DFM 区块与交付清单按钮显示正常，无控制台错误。
 
 M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进全新 profile，再用 Bundle 自带的 `cordis.patch.yml` 启动——ERC/DRC、BOM、网表、STEP 几何四项全部通过。Bundle 自身也作为 tarball 装入第二个 profile（本地 `pnpm.overrides` 指向插件 tarball），`dsh --dump-config` 显示 `# == dsh-hermod` 层正确展开为五个插件行，启动后同样四项通过。这说明包内容、Node 解析、Bundle patch 与跨插件服务在安装态下均可用；正式发布仍需真实 registry 解析依赖。
 
