@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   PLUGIN_PACKAGES,
+  fileSpec,
   installBeta,
   mergeProfileManifest,
   pnpmCommand,
@@ -67,4 +68,11 @@ test('uses pnpm.cmd on Windows and pnpm elsewhere', () => {
   assert.equal(pnpmCommand('win32'), 'pnpm.cmd')
   assert.equal(pnpmCommand('darwin'), 'pnpm')
   assert.equal(pnpmCommand('linux'), 'pnpm')
+})
+
+test('normalizes Windows tarball paths for pnpm file specs', () => {
+  assert.equal(
+    fileSpec('C:\\dist\\dsh-hermod-0.1.0.tgz'),
+    'file:C:/dist/dsh-hermod-0.1.0.tgz',
+  )
 })

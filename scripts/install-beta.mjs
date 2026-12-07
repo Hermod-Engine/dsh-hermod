@@ -65,7 +65,7 @@ export function mergeProfileManifest(existing, tarballs, profileName) {
   const manifest = isRecord(existing) ? structuredClone(existing) : {}
   const dependencies = isRecord(manifest.dependencies) ? manifest.dependencies : {}
   for (const name of PLUGIN_PACKAGES) {
-    dependencies[name] = `file:${tarballs[name]}`
+    dependencies[name] = fileSpec(tarballs[name])
   }
   manifest.name = typeof manifest.name === 'string' ? manifest.name : `dsh-profile-${profileName}`
   manifest.private = true
@@ -86,11 +86,19 @@ export function mergeProfileManifest(existing, tarballs, profileName) {
   const pnpm = isRecord(manifest.pnpm) ? manifest.pnpm : {}
   const overrides = isRecord(pnpm.overrides) ? pnpm.overrides : {}
   for (const name of PLUGIN_PACKAGES.filter((entry) => entry !== 'dsh-hermod')) {
-    overrides[name] = `file:${tarballs[name]}`
+    overrides[name] = fileSpec(tarballs[name])
   }
   pnpm.overrides = overrides
   manifest.pnpm = pnpm
   return manifest
+}
+
+/**
+ * pnpm `file:` specs must use forward slashes; Windows registry paths use
+ * backslashes and would otherwise be mis-parsed as escapes.
+ */
+export function fileSpec(path) {
+  return `file:${String(path).replace(/\\/g, '/')}`
 }
 
 export function pnpmCommand(platform = process.platform) {

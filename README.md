@@ -64,6 +64,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M19-D | DFM 与交付清单：Thor `thor_check_dfm`（Edge.Cuts 闭合、拼板/工艺边、微带阻抗）、Heimdall `manufacturing.handoff`（SHA-256、local-only）、画布 DFM 区块与交付清单按钮 | ✅ 完成 |
 | M19-E | 模拟板厂：`BoardHouseAdapter` 可替换接口与确定性 `SimulatedBoardHouse`、Heimdall `manufacturing.quote`/`manufacturing.order`（模拟报价与回执、包指纹、不联网）、画布模拟板厂区块 | ✅ 完成 |
 | M19-F | 全平台适配：Thor 共享 `scripts/toolchain.py`（macOS/Linux/Windows KiCad 定位）、Thor/Magni 平台默认 Python 与 `HERMOD_PYTHON`、doctor 跨平台探测与修复提示、安装器 `pnpm.cmd`、CI 三平台矩阵 | ✅ 完成 |
+| M19-H | Linux 实机回归：Ubuntu 24.04 arm64 + Node 22 + 真实 KiCad 10.0.8 / CadQuery 2.8，七仓库 271 测试与构建全绿；Windows 实机暂缓（单元测试与 CI 矩阵覆盖） | ✅ Linux / ⏳ Windows |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -161,7 +162,7 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 ## 打包与 CI
 
 - Bundle 发布 `cordis.patch.yml`、`README.md`、`package.json`、`scripts/{doctor,install-beta,sample,validate-bundle}.mjs` 与 `examples/hello-hermod`；全部子插件通过 `dependencies` 的版本范围引用。
-- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，13 个用例，含 Windows 路径与 `pnpm.cmd` 分支）。
+- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，14 个用例，含 Windows 路径、`file:` 归一化与 `pnpm.cmd` 分支）。
 - `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，`files[]` 包含 patch、诊断脚本与示例，且示例必需文件齐全。
 - `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时于 **ubuntu / macOS / windows** 三平台矩阵执行 `test` → `validate` → `npm pack` 并上传按平台命名的 `.tgz` 制品。
 - 六个插件仓库的 CI 统一在三平台矩阵执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery 的测试在工具链缺失时自动跳过。
@@ -191,7 +192,7 @@ dsh --profile hermod
 
 ### Windows / Linux 注意事项
 
-- **Windows**：使用 PowerShell 执行同样命令；`install-beta` 自动调用 `pnpm.cmd`。KiCad 默认安装到 `C:\Program Files\KiCad\10.0\bin\kicad-cli.exe`，脚本与 doctor 会自动探测；如装在自定义位置，设置 `KICAD_CLI_PATH`。
+- **Windows**：使用 PowerShell 执行同样命令；`install-beta` 自动调用 `pnpm.cmd`，并把 `file:` 依赖路径归一化为正斜杠；Python 子进程隐藏控制台窗口。KiCad 默认安装到 `C:\Program Files\KiCad\10.0\bin\kicad-cli.exe`，脚本与 doctor 会自动探测；如装在自定义位置，设置 `KICAD_CLI_PATH`。
 - **Linux**：KiCad 由发行版包管理器安装后通常已在 `/usr/bin`；Flatpak/Snap 用户可设置 `KICAD_CLI_PATH` 指向可执行文件。
 - CadQuery 建议独立 venv，避免污染系统 Python：Windows `.venv\Scripts\python.exe`、macOS/Linux `.venv/bin/python`，再用 `HERMOD_PYTHON` 指向它。
 - CI 在 ubuntu / macOS / windows 三平台执行 typecheck、测试、构建与打包。
