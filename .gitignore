@@ -1,2 +1,4 @@
 .DS_Store
 *.tgz
+# KiCad writes local project settings next to examples when read by kicad-cli.
+*.kicad_prl

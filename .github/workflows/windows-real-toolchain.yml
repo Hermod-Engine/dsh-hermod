@@ -1,0 +1,182 @@
+name: Windows real toolchain
+
+# M19-J draft. Manual-only: this workflow never runs on push, so committing it
+# does not start a Windows job until someone dispatches it from the Actions UI
+# or with `gh workflow run`. It checks out the sibling Hermod repositories,
+# installs KiCad + CadQuery on a real windows-latest runner, runs every repo's
+# deterministic suite, and then executes scripts/toolchain-smoke.mjs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kicad-version:
+        description: 'Chocolatey KiCad version (empty = latest package)'
+        required: false
+        default: ''
+      run-repo-suites:
+        description: 'Run install/typecheck/test/build for all seven repos'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-real-toolchain-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-smoke:
+    name: Windows real toolchain smoke
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Hermod bundle
+        uses: actions/checkout@v4
+        with:
+          path: dsh-hermod
+
+      - name: Checkout dsh-hermod-heimdall
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-heimdall
+          path: dsh-hermod-heimdall
+
+      - name: Checkout dsh-hermod-thor
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-thor
+          path: dsh-hermod-thor
+
+      - name: Checkout dsh-hermod-magni
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-magni
+          path: dsh-hermod-magni
+
+      - name: Checkout dsh-hermod-mimir
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-mimir
+          path: dsh-hermod-mimir
+
+      - name: Checkout dsh-hermod-kvasir
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-kvasir
+          path: dsh-hermod-kvasir
+
+      - name: Checkout dsh-hermod-canvas
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-canvas
+          path: dsh-hermod-canvas
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            */pnpm-lock.yaml
+
+      - name: Set up Python 3.12
+        id: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install CadQuery 2.8
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "cadquery==2.8.0"
+          python -c "import cadquery; print('cadquery', cadquery.__version__)"
+
+      - name: Install KiCad (chocolatey)
+        shell: pwsh
+        env:
+          KICAD_VERSION_INPUT: ${{ inputs.kicad-version }}
+        run: |
+          $version = $env:KICAD_VERSION_INPUT
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            choco install kicad --yes --no-progress --limit-output
+          } else {
+            choco install kicad --version=$version --yes --no-progress --limit-output
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Locate kicad-cli and export environment
+        shell: pwsh
+        run: |
+          $cli = Get-ChildItem "C:\Program Files\KiCad\*\bin\kicad-cli.exe" -ErrorAction SilentlyContinue |
+            Sort-Object { try { [version](Split-Path (Split-Path $_.DirectoryName -Parent) -Leaf) } catch { [version]'0.0' } } -Descending |
+            Select-Object -First 1
+          if (-not $cli) {
+            # Chocolatey shims land on PATH for some package layouts.
+            $shim = Get-Command kicad-cli.exe -ErrorAction SilentlyContinue
+            if ($shim) { $cli = Get-Item $shim.Source }
+          }
+          if (-not $cli) { throw 'kicad-cli.exe not found after installing KiCad.' }
+          "KICAD_CLI_PATH=$($cli.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & $cli.FullName --version
+
+      - name: Install DSH CLI
+        run: npm install --global @deepseek-ai/dsh@0.2.2-rc.5
+
+      - name: Export Hermod environment
+        shell: pwsh
+        run: |
+          "HERMOD_PYTHON=${{ steps.python.outputs.python-path }}" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DSH_HOME=$env:RUNNER_TEMP\dsh-home" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Run repository suites
+        if: ${{ inputs.run-repo-suites }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repos = @(
+            'dsh-hermod-thor',
+            'dsh-hermod-magni',
+            'dsh-hermod-mimir',
+            'dsh-hermod-kvasir',
+            'dsh-hermod-canvas',
+            'dsh-hermod-heimdall'
+          )
+          foreach ($repo in $repos) {
+            Write-Host "::group::$repo"
+            Push-Location $repo
+            pnpm install --frozen-lockfile
+            if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+            pnpm typecheck
+            if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+            pnpm test
+            if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+            pnpm build
+            if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+            Pop-Location
+            Write-Host "::endgroup::"
+          }
+          Push-Location dsh-hermod
+          npm test
+          if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+          npm run validate
+          if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Run real-toolchain smoke
+        run: node dsh-hermod/scripts/toolchain-smoke.mjs --workspace . --out windows-smoke.json
+
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-real-toolchain-smoke
+          path: windows-smoke.json
+          if-no-files-found: ignore
+          retention-days: 14

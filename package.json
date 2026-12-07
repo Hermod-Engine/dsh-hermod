@@ -1,6 +1,7 @@
 {
   "name": "dsh-hermod",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "description": "Hermod product bundle: composes the Heimdall gate, Thor/Magni executors, Mimir knowledge base, and Kvasir reflux.",
   "type": "module",
   "files": [

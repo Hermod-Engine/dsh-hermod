@@ -175,12 +175,20 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 ## 打包与 CI
 
 - Bundle 发布 `cordis.patch.yml`、`README.md`、`package.json`、`scripts/{doctor,install-beta,sample,validate-bundle}.mjs` 与 `examples/hello-hermod`；全部子插件通过 `dependencies` 的版本范围引用。
+- 七个包（Bundle + 六插件）均以 **Apache-2.0** 发布，仓库根目录带标准 `LICENSE`，`package.json` 含 `license` 字段；`npm pack` 会自动把 `LICENSE` 收进 tarball。
 - `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，15 个用例，含 Windows 路径、`file:` 归一化、`pnpm.cmd` 与 Node ≥24.9 门禁）。
 - `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，`files[]` 包含 patch、诊断脚本与示例，且示例必需文件齐全。
 - `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时于 **ubuntu / macOS / windows** 三平台矩阵执行 `test` → `validate` → `npm pack` 并上传按平台命名的 `.tgz` 制品。
 - 六个插件仓库的 CI 统一在三平台矩阵执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery 的测试在工具链缺失时自动跳过。
 - 所有 CI 工作流先拒绝被跟踪的 `.DS_Store` / `node_modules/`（Node 实现，跨 shell），守住工作区纪律。
 - 组织级模板位于 `.github` 仓库的 `workflow-templates/`（`dsh-plugin-ci.yml` / `dsh-bundle-ci.yml`）。
+
+## 真实工具链冒烟（M19-J 准备）
+
+- `node scripts/toolchain-smoke.mjs [--workspace <dir>] [--out <file>] [--keep]` 是跨平台脚本：依次探测 Node / Python / `kicad-cli` / CadQuery，把 `examples/hello-hermod/board` 复制到临时目录后调用 Thor 的 `export_step.py` 与 `export_bom.py`，再用 Magni 的 `step_geometry.py` 做 BRep 加载检查，最后运行 `doctor --json`。任一步失败退出码为 1，结果可写为 JSON 制品；临时目录保留可用 `--keep`。
+- 打包卫生：Thor/Magni 的 `.npmignore` 排除 `__pycache__/` 与 `*.pyc`（曾发现 Thor tarball 带入 11 个本地 `.pyc`）；冒烟脚本在临时副本上运行，避免 `kicad-cli` 在示例目录写入 `.kicad_prl`（已在 `.gitignore` 中忽略）。
+- 在 macOS 实机验证通过：KiCad 10.0.8、Python 3.14 + CadQuery 2.8.0、STEP 8894 B、BOM 2 行、BRep 加载通过、doctor 无 FAIL。
+- `.github/workflows/windows-real-toolchain.yml` 是 Windows 实机草稿：仅 `workflow_dispatch` 触发（不会随 push 自动运行），检出七个仓库，在 `windows-latest` 安装 Chocolatey KiCad、Python 3.12 + CadQuery 2.8、DSH CLI，运行全部仓库套件与同一冒烟脚本，并上传 `windows-smoke.json`。**本轮未推送、未触发**，M19-J 保持未完成，待授权后在真实 Windows runner 上执行。
 
 ## 冷启动安装（本机 profile）
 
@@ -202,6 +210,7 @@ dsh --profile hermod
 - `sample` 生成 Hello Hermod 示例并解析绝对路径：`node scripts/sample.mjs --to ~/hermod-sample`。
 - 画布顶部「诊断包」导出本地 JSON（快照、工程图、指标、Kvasir 留痕），不上传。
 - 详细步骤、版本锚点与数据边界见 `.github/docs/onboarding-local.md`。
+- **npm 发布前检查（尚未发布）**：7 个包名 `dsh-hermod` / `dsh-hermod-{heimdall,thor,magni,mimir,kvasir,canvas}` 在 npmjs 均为未占用（HTTP 404）；`npm publish --dry-run --access public` 在七个仓库全部通过，默认 `latest` 标签；依赖顺序为 `thor → magni → mimir → kvasir → canvas → heimdall → bundle`（Bundle 以 `^0.1.0` 引用插件）。实际发布需先 `npm login` 或提供含 publish 权限的 `NPM_TOKEN`；本机当前未登录。
 
 ### Windows / Linux 注意事项
 
