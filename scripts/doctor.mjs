@@ -24,7 +24,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const DOCTOR_VERSION = 'hermod-doctor@0.1.0'
@@ -149,18 +149,69 @@ function canvasStoreCheck(path) {
   }
 }
 
+/**
+ * Platform-specific install locations checked after PATH. Mirrors the Python
+ * toolchain module used by Thor, so doctor and executors agree on discovery.
+ */
+export function kicadCliCandidates(env, platform = process.platform) {
+  const candidates = [
+    '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli',
+    '/Applications/KiCad/KiCad.app/Contents/Helpers/kicad-cli',
+    '/usr/local/bin/kicad-cli',
+    '/opt/homebrew/bin/kicad-cli',
+    '/usr/bin/kicad-cli',
+    '/snap/bin/kicad-cli',
+  ]
+  if (platform === 'win32') {
+    const roots = [
+      env.ProgramFiles,
+      env['ProgramFiles(x86)'],
+      env.LOCALAPPDATA === undefined ? undefined : join(env.LOCALAPPDATA, 'Programs'),
+    ]
+    for (const root of roots) {
+      if (root === undefined) continue
+      candidates.push(join(root, 'KiCad', 'bin', 'kicad-cli.exe'))
+      for (const version of ['10.0', '9.0', '8.0', '7.0']) {
+        candidates.push(join(root, 'KiCad', version, 'bin', 'kicad-cli.exe'))
+      }
+    }
+  }
+  return [...new Set(candidates)]
+}
+
+function kicadFix(platform) {
+  if (platform === 'win32') {
+    return '安装 KiCad 10（https://www.kicad.org/download/），并设置 KICAD_CLI_PATH=C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe（或加入 PATH）；没有 KiCad 时电气门禁返回 KICAD_MISSING。'
+  }
+  if (platform === 'darwin') {
+    return 'brew install --cask kicad，或安装 KiCad 10.0.8；脚本会自动查找 /Applications/KiCad 与 Homebrew 路径；没有 KiCad 时电气门禁返回 KICAD_MISSING。'
+  }
+  return '用发行版包管理器安装 KiCad 10（sudo apt install kicad 或 Flatpak/Snap），确保 kicad-cli 在 PATH；也可设置 KICAD_CLI_PATH；没有 KiCad 时电气门禁返回 KICAD_MISSING。'
+}
+
+function cadqueryFix(platform) {
+  if (platform === 'win32') {
+    return 'py -3 -m venv .venv && .venv\\Scripts\\pip install "cadquery==2.8.0"；然后设置 HERMOD_PYTHON=.venv\\Scripts\\python.exe。'
+  }
+  return 'python3 -m venv .venv && .venv/bin/pip install "cadquery==2.8.0"；然后设置 HERMOD_PYTHON=.venv/bin/python。'
+}
+
 function cadqueryPython(options) {
   const candidates = []
+  const windows = options.platform === 'win32'
+  const venvPython = windows
+    ? join('.venv', 'Scripts', 'python.exe')
+    : join('.venv', 'bin', 'python')
   if (options.python !== undefined) candidates.push(options.python)
   if (options.env.HERMOD_PYTHON !== undefined) candidates.push(options.env.HERMOD_PYTHON)
   candidates.push(
-    join(options.cwd, '.venv', 'bin', 'python'),
-    join(options.cwd, '..', 'dsh-hermod-magni', '.venv', 'bin', 'python'),
-    'python3',
+    join(options.cwd, venvPython),
+    join(options.cwd, '..', 'dsh-hermod-magni', venvPython),
+    windows ? 'python' : 'python3',
     'python',
   )
   for (const python of [...new Set(candidates)]) {
-    if (python.includes('/') && !existsSync(python)) continue
+    if (isAbsolute(python) && !existsSync(python)) continue
     const result = options.run(python, [
       '-I',
       '-c',
@@ -179,6 +230,7 @@ function cadqueryPython(options) {
  * @param {string} [options.cwd]
  * @param {string} [options.python]
  * @param {string} [options.nodeVersion]
+ * @param {NodeJS.Platform} [options.platform]
  * @param {(command: string, args: string[]) => {ok: boolean, status?: number|null, stdout?: string, stderr?: string, error?: string}} [options.run]
  * @param {typeof statfsSync} [options.statfs]
  * @returns {object} report
@@ -190,6 +242,7 @@ export function runChecks(options = {}) {
   const nodeVersion = options.nodeVersion ?? process.versions.node
   const run = options.run ?? defaultRunner
   const statfs = options.statfs ?? statfsSync
+  const platform = options.platform ?? process.platform
   const checks = []
 
   const node = parseSemver(nodeVersion)
@@ -274,32 +327,34 @@ export function runChecks(options = {}) {
       : check('hermod-profile', 'pass', 'Hermod 安装', profile),
   )
 
-  const kicad = run('kicad-cli', ['--version'])
-  if (!kicad.ok) {
+  let kicad
+  for (const command of ['kicad-cli', ...kicadCliCandidates(env, platform)]) {
+    const result = run(command, ['--version'])
+    if (result.ok) {
+      kicad = { command, result }
+      break
+    }
+  }
+  if (kicad === undefined) {
     checks.push(
-      check(
-        'kicad',
-        'warn',
-        'KiCad',
-        kicad.error ?? '未找到 kicad-cli。',
-        '安装 KiCad 10.0.8，并把 kicad-cli 加入 PATH；没有 KiCad 时电气门禁返回 KICAD_MISSING。',
-      ),
+      check('kicad', 'warn', 'KiCad', '未找到 kicad-cli。', kicadFix(platform)),
     )
   } else {
-    const version = parseSemver(kicad.stdout) ?? parseSemver(kicad.stderr)
+    const version = parseSemver(kicad.result.stdout) ?? parseSemver(kicad.result.stderr)
+    const located = kicad.command === 'kicad-cli' ? '' : ` · ${kicad.command}`
     checks.push(
       version === undefined
-        ? check('kicad', 'warn', 'KiCad', kicad.stdout.trim() || '版本输出为空。')
-        : check(
+        ? check(
             'kicad',
-            'pass',
+            'warn',
             'KiCad',
-            `v${version.raw}`,
-          ),
+            `${kicad.result.stdout.trim() || '版本输出为空。'}${located}`,
+          )
+        : check('kicad', 'pass', 'KiCad', `v${version.raw}${located}`),
     )
   }
 
-  const cadquery = cadqueryPython({ env, cwd, run, ...(options.python === undefined ? {} : { python: options.python }) })
+  const cadquery = cadqueryPython({ env, cwd, run, platform, ...(options.python === undefined ? {} : { python: options.python }) })
   checks.push(
     cadquery === undefined
       ? check(
@@ -307,7 +362,7 @@ export function runChecks(options = {}) {
           'warn',
           'CadQuery',
           '未找到可导入 cadquery 的 Python 解释器。',
-          'python3 -m venv .venv && .venv/bin/pip install "cadquery==2.8.0"；然后设置 HERMOD_PYTHON=.venv/bin/python。',
+          cadqueryFix(platform),
         )
       : check('cadquery', 'pass', 'CadQuery', `${cadquery.version} · ${cadquery.python}`),
   )

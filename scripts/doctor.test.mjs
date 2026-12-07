@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { formatReport, parseSemver, runChecks } from './doctor.mjs'
+import { formatReport, kicadCliCandidates, parseSemver, runChecks } from './doctor.mjs'
 
 function home() {
   const dir = mkdtempSync(join(tmpdir(), 'hermod-doctor-'))
@@ -100,4 +100,52 @@ test('corrupt canvas store and old Node are hard blockers', () => {
     ['canvas-store', 'node'],
   )
   assert.match(formatReport(report), /BLOCKED/)
+})
+
+test('Windows install locations are probed after PATH', () => {
+  const dir = home()
+  const kicad = join('C:\\Program Files', 'KiCad', '10.0', 'bin', 'kicad-cli.exe')
+  const report = runChecks({
+    env: { DSH_HOME: dir, ProgramFiles: 'C:\\Program Files' },
+    home: dir,
+    cwd: dir,
+    nodeVersion: '22.20.0',
+    platform: 'win32',
+    run: runner((command) => {
+      if (command === 'dsh') return 'dsh/0.2.2-rc.5'
+      if (command === kicad) return '10.0.8'
+      return undefined
+    }),
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  })
+  const entry = report.checks.find((check) => check.id === 'kicad')
+  assert.equal(entry.status, 'pass')
+  assert.match(entry.detail, /kicad-cli\.exe/)
+  assert.match(entry.detail, /10\.0\.8/)
+})
+
+test('platform fix hints use native venv and KiCad paths', () => {
+  const dir = home()
+  const report = runChecks({
+    env: { DSH_HOME: dir },
+    home: dir,
+    cwd: dir,
+    nodeVersion: '22.20.0',
+    platform: 'win32',
+    run: () => ({ ok: false, status: 127, stderr: 'not found' }),
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  })
+  const cadquery = report.checks.find((check) => check.id === 'cadquery')
+  assert.match(cadquery.fix, /Scripts\\python\.exe/)
+  const kicad = report.checks.find((check) => check.id === 'kicad')
+  assert.match(kicad.fix, /KICAD_CLI_PATH/)
+})
+
+test('candidate lists are platform-specific and deduplicated', () => {
+  const linux = kicadCliCandidates({}, 'linux')
+  assert.ok(linux.includes('/usr/bin/kicad-cli'))
+  assert.equal(new Set(linux).size, linux.length)
+  const windows = kicadCliCandidates({ ProgramFiles: 'C:\\Program Files' }, 'win32')
+  assert.ok(windows.some((path) => path.toLowerCase().endsWith('kicad-cli.exe')))
+  assert.ok(windows.some((path) => path.includes('KiCad')))
 })

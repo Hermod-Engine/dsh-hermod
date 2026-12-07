@@ -63,6 +63,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M19-C | 制造包：Thor `thor_export_manufacturing`（Gerber/Excellon 钻孔/CSV 坐标）、Heimdall `manufacturing.generate`/`check` 与文件级就绪检查、画布「制造包」产物与 Inspector | ✅ 完成 |
 | M19-D | DFM 与交付清单：Thor `thor_check_dfm`（Edge.Cuts 闭合、拼板/工艺边、微带阻抗）、Heimdall `manufacturing.handoff`（SHA-256、local-only）、画布 DFM 区块与交付清单按钮 | ✅ 完成 |
 | M19-E | 模拟板厂：`BoardHouseAdapter` 可替换接口与确定性 `SimulatedBoardHouse`、Heimdall `manufacturing.quote`/`manufacturing.order`（模拟报价与回执、包指纹、不联网）、画布模拟板厂区块 | ✅ 完成 |
+| M19-F | 全平台适配：Thor 共享 `scripts/toolchain.py`（macOS/Linux/Windows KiCad 定位）、Thor/Magni 平台默认 Python 与 `HERMOD_PYTHON`、doctor 跨平台探测与修复提示、安装器 `pnpm.cmd`、CI 三平台矩阵 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -103,14 +104,12 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
       name: dsh-hermod-heimdall
       config:
         autoPropose: true
+    # pythonPath 交由插件默认值：Windows 用 python，macOS/Linux 用 python3；
+    # HERMOD_PYTHON 可显式覆盖。
     - id: hermod-thor
       name: dsh-hermod-thor
-      config:
-        pythonPath: python3
     - id: hermod-magni
       name: dsh-hermod-magni
-      config:
-        pythonPath: python3
     - id: hermod-mimir
       name: dsh-hermod-mimir
     - id: hermod-kvasir
@@ -162,11 +161,11 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 ## 打包与 CI
 
 - Bundle 发布 `cordis.patch.yml`、`README.md`、`package.json`、`scripts/{doctor,install-beta,sample,validate-bundle}.mjs` 与 `examples/hello-hermod`；全部子插件通过 `dependencies` 的版本范围引用。
-- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，9 个用例）。
+- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，13 个用例，含 Windows 路径与 `pnpm.cmd` 分支）。
 - `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，`files[]` 包含 patch、诊断脚本与示例，且示例必需文件齐全。
-- `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时执行 `test` → `validate` → `npm pack` 并上传 `.tgz` 制品。
-- 五个插件仓库的 CI 统一执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery 的测试在工具链缺失时自动跳过。
-- 所有 CI 工作流先拒绝被跟踪的 `.DS_Store` / `node_modules/`，守住工作区纪律。
+- `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时于 **ubuntu / macOS / windows** 三平台矩阵执行 `test` → `validate` → `npm pack` 并上传按平台命名的 `.tgz` 制品。
+- 六个插件仓库的 CI 统一在三平台矩阵执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery 的测试在工具链缺失时自动跳过。
+- 所有 CI 工作流先拒绝被跟踪的 `.DS_Store` / `node_modules/`（Node 实现，跨 shell），守住工作区纪律。
 - 组织级模板位于 `.github` 仓库的 `workflow-templates/`（`dsh-plugin-ci.yml` / `dsh-bundle-ci.yml`）。
 
 ## 冷启动安装（本机 profile）
@@ -183,10 +182,18 @@ node scripts/install-beta.mjs --tarballs ../dist --profile hermod
 dsh --profile hermod
 ```
 
-- `doctor` 检查 Node、DSH CLI、KiCad、CadQuery、DSH_HOME 写权限、画布存储与磁盘；缺失工具给出修复命令，硬阻断才返回 `FAIL`。
+- `doctor` 检查 Node、DSH CLI、KiCad、CadQuery、DSH_HOME 写权限、画布存储与磁盘；KiCad 会在 PATH 之后继续探测 macOS app bundle、Linux 发行版路径与 Windows `%ProgramFiles%\KiCad`；CadQuery 会探测 POSIX `.venv/bin/python` 与 Windows `.venv\Scripts\python.exe`。缺失工具按平台给出修复命令，硬阻断才返回 `FAIL`。
+- `HERMOD_PYTHON` 可覆盖 Thor/Magni 的默认解释器；`KICAD_CLI_PATH` 可覆盖 `kicad-cli` 定位。
 - `install-beta --dry-run --json` 只输出 profile 计划，不写盘；正式安装前会把原 `package.json` 备份为 `.bak`。
 - `sample` 生成 Hello Hermod 示例并解析绝对路径：`node scripts/sample.mjs --to ~/hermod-sample`。
 - 画布顶部「诊断包」导出本地 JSON（快照、工程图、指标、Kvasir 留痕），不上传。
 - 详细步骤、版本锚点与数据边界见 `.github/docs/onboarding-local.md`。
+
+### Windows / Linux 注意事项
+
+- **Windows**：使用 PowerShell 执行同样命令；`install-beta` 自动调用 `pnpm.cmd`。KiCad 默认安装到 `C:\Program Files\KiCad\10.0\bin\kicad-cli.exe`，脚本与 doctor 会自动探测；如装在自定义位置，设置 `KICAD_CLI_PATH`。
+- **Linux**：KiCad 由发行版包管理器安装后通常已在 `/usr/bin`；Flatpak/Snap 用户可设置 `KICAD_CLI_PATH` 指向可执行文件。
+- CadQuery 建议独立 venv，避免污染系统 Python：Windows `.venv\Scripts\python.exe`、macOS/Linux `.venv/bin/python`，再用 `HERMOD_PYTHON` 指向它。
+- CI 在 ubuntu / macOS / windows 三平台执行 typecheck、测试、构建与打包。
 
 本地开发仍可用 `--patch` overlay 挂载各子仓库的 `lib/index.js`，具体命令见各插件 README。

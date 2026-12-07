@@ -4,15 +4,13 @@
       config:
         autoPropose: true
 
+    # pythonPath is intentionally unset: plugins default to `python` on Windows
+    # and `python3` elsewhere, and HERMOD_PYTHON overrides both.
     - id: hermod-thor
       name: dsh-hermod-thor
-      config:
-        pythonPath: python3
 
     - id: hermod-magni
       name: dsh-hermod-magni
-      config:
-        pythonPath: python3
 
     - id: hermod-mimir
       name: dsh-hermod-mimir

@@ -93,6 +93,11 @@ export function mergeProfileManifest(existing, tarballs, profileName) {
   return manifest
 }
 
+export function pnpmCommand(platform = process.platform) {
+  // Windows resolves pnpm through pnpm.cmd; spawning the bare name fails.
+  return platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
+}
+
 function defaultRun(command, args, options) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options })
   return {
@@ -113,6 +118,7 @@ export function installBeta({
   home,
   dryRun = false,
   run = defaultRun,
+  platform = process.platform,
 }) {
   const dir = resolve(tarballs)
   const profileHome = resolve(home ?? process.env.DSH_HOME ?? join(homedir(), '.dsh'))
@@ -140,7 +146,7 @@ export function installBeta({
   }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 
-  const install = run('pnpm', ['install'], { cwd: profileDir })
+  const install = run(pnpmCommand(platform), ['install'], { cwd: profileDir })
   if (!install.ok) {
     throw new Error(
       `pnpm install failed in ${profileDir}: ${
