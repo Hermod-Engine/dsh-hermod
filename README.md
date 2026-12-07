@@ -56,6 +56,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M17-C | 固件产物：工作区 `firmware` 节点、`firmware.check` 清单检查（manifest/entry/sources/路径安全）与失败 Critical 下一动作 | ✅ 完成 |
 | M17-D | 冷启动工程项：`doctor` 预检、`install-beta` profile 安装器、Hello Hermod 示例工程、诊断包、本地指标、画布 `.bak` 备份、20 类选型候选池与 11 条种子 S/A 知识 | ✅ 完成 |
 | M17-E | 组织门户：`.github/profile` 组织主页、静态门户、本机安装指南、冷启动检查清单、状态页与内测反馈模板 | ✅ 完成 |
+| M18-A | 采购闭环：`bom.export` 确定性 CSV（含替代料与约束原因）、BOM 替代列、`selection.alternate.promote` 晋升（重新校验硬约束，原主选型回退为替代料） | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
