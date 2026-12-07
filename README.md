@@ -70,6 +70,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M20-B | 复核批量、撤销与历史：`selection.reviews` / `selection.review.batch` / `selection.review.undo`；Dock 批量保留/暂缓，选型面板历史与撤销切换，workspace 节点携带只读 `selectionReviews` | ✅ 完成 |
 | M20-C | 批量撤销与跨画布对比：`selection.review.undo.batch` 原子校验后撤销多卡切换，`selection.reviews.compare` 按卡片对齐主选型/最近复核；Dock 撤销全部，顶部复核对比面板（只读） | ✅ 完成 |
 | M20-D | 跨画布回放：`selection.reviews.replay.plan` 逐卡给出可回放/跳过原因，`selection.reviews.replay.apply` 在目标画布 CAS 下复制主选型与替代料并写入 `sync` 留痕；对比面板支持单卡回放与回放全部 | ✅ 完成 |
+| M21 | 工程深化：Thor `thor_dc_analysis`（电源轨集总直流）、Magni `magni_tolerance_check`（最坏情况/RSS 公差）；Heimdall `requiredWhenPresent` 证据规则在契约提供时硬阻断并生成 Critical 热点，DC 证据挂到供电域 | ✅ M21-C/D 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -186,7 +187,7 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 ## 真实工具链冒烟（M19-J 准备）
 
 - `node scripts/toolchain-smoke.mjs [--workspace <dir>] [--out <file>] [--keep]` 是跨平台脚本：依次探测 Node / Python / `kicad-cli` / CadQuery，把 `examples/hello-hermod/board` 复制到临时目录后调用 Thor 的 `export_step.py` 与 `export_bom.py`，再用 Magni 的 `step_geometry.py` 做 BRep 加载检查，最后运行 `doctor --json`。任一步失败退出码为 1，结果可写为 JSON 制品；临时目录保留可用 `--keep`。
-- 打包卫生：Thor/Magni 的 `.npmignore` 排除 `__pycache__/` 与 `*.pyc`（曾发现 Thor tarball 带入 11 个本地 `.pyc`）；冒烟脚本在临时副本上运行，避免 `kicad-cli` 在示例目录写入 `.kicad_prl`（已在 `.gitignore` 中忽略）。
+- 打包卫生：Thor/Magni 的 `files[]` 改为精确包含 `scripts/*.py`（曾发现 Thor tarball 带入本地 `scripts/__pycache__/*.pyc`；`files` 白名单下的目录无法被 `.npmignore` 过滤）；冒烟脚本在临时副本上运行，避免 `kicad-cli` 在示例目录写入 `.kicad_prl`（已在 `.gitignore` 中忽略）。
 - 在 macOS 实机验证通过：KiCad 10.0.8、Python 3.14 + CadQuery 2.8.0、STEP 8894 B、BOM 2 行、BRep 加载通过、doctor 无 FAIL。
 - `.github/workflows/windows-real-toolchain.yml` 是 Windows 实机草稿：仅 `workflow_dispatch` 触发（不会随 push 自动运行），检出七个仓库，在 `windows-latest` 安装 Chocolatey KiCad、Python 3.12 + CadQuery 2.8、DSH CLI，运行全部仓库套件与同一冒烟脚本，并上传 `windows-smoke.json`。**本轮未推送、未触发**，M19-J 保持未完成，待授权后在真实 Windows runner 上执行。
 
