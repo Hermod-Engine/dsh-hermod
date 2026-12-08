@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { formatReport, kicadCliCandidates, parseSemver, runChecks } from './doctor.mjs'
+import {
+  formatReport,
+  kicadCliCandidates,
+  parseSemver,
+  platformioCandidates,
+  runChecks,
+} from './doctor.mjs'
 
 function home() {
   const dir = mkdtempSync(join(tmpdir(), 'hermod-doctor-'))
@@ -31,6 +37,7 @@ function runner(responses) {
 const healthyRunner = runner((command) => {
   if (command === 'dsh') return 'dsh/0.2.2-rc.5'
   if (command === 'kicad-cli') return '10.0.8'
+  if (command === 'pio') return 'PlatformIO Core, version 6.2.0'
   if (command === 'python3') return '2.8.0'
   return undefined
 })
@@ -78,7 +85,7 @@ test('missing toolchain warns but does not block the canvas', () => {
   assert.equal(report.ready, false)
   assert.deepEqual(
     report.checks.filter((entry) => entry.status === 'warn').map((entry) => entry.id).sort(),
-    ['cadquery', 'dsh', 'kicad'],
+    ['cadquery', 'dsh', 'kicad', 'platformio'],
   )
   assert.ok(report.fixes.some((entry) => entry.id === 'kicad'))
 })
@@ -139,6 +146,9 @@ test('platform fix hints use native venv and KiCad paths', () => {
   assert.match(cadquery.fix, /Scripts\\python\.exe/)
   const kicad = report.checks.find((check) => check.id === 'kicad')
   assert.match(kicad.fix, /KICAD_CLI_PATH/)
+  const platformio = report.checks.find((check) => check.id === 'platformio')
+  assert.match(platformio.fix, /pip install platformio/)
+  assert.match(platformio.fix, /PLATFORMIO_PATH/)
 })
 
 test('candidate lists are platform-specific and deduplicated', () => {
@@ -148,6 +158,13 @@ test('candidate lists are platform-specific and deduplicated', () => {
   const windows = kicadCliCandidates({ ProgramFiles: 'C:\\Program Files' }, 'win32')
   assert.ok(windows.some((path) => path.toLowerCase().endsWith('kicad-cli.exe')))
   assert.ok(windows.some((path) => path.includes('KiCad')))
+
+  const pioWin = platformioCandidates({ PLATFORMIO_PATH: 'C:\\pio\\pio.exe' }, 'win32', 'C:\\Users\\me')
+  assert.equal(pioWin[0], 'C:\\pio\\pio.exe')
+  assert.ok(pioWin.some((path) => path.endsWith('pio.exe')))
+  const pioPosix = platformioCandidates({}, 'darwin', '/Users/me')
+  assert.ok(pioPosix.includes('/opt/homebrew/bin/pio'))
+  assert.ok(pioPosix.some((path) => path.endsWith('.platformio/penv/bin/pio')))
 })
 
 test('Node 24.9 is the minimum for the pinned DSH', () => {

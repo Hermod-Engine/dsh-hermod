@@ -20,7 +20,7 @@ function tarballDir() {
   return dir
 }
 
-test('resolves all seven tarballs', () => {
+test('resolves all eight tarballs', () => {
   const dir = tarballDir()
   const tarballs = resolveTarballs(dir)
   assert.equal(Object.keys(tarballs).length, PLUGIN_PACKAGES.length)

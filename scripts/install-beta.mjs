@@ -2,7 +2,7 @@
 /**
  * Install a locally built Hermod beta into a DSH profile.
  *
- * Internal beta testers receive seven tarballs (the bundle plus six plugins).
+ * Internal beta testers receive eight tarballs (the bundle plus seven plugins).
  * The bundle declares semver ranges for its plugins, so a plain `pnpm add`
  * would try the public registry. This script pins every plugin with
  * `pnpm.overrides`, merges the profile manifest instead of overwriting it, and
@@ -34,6 +34,7 @@ export const PLUGIN_PACKAGES = [
   'dsh-hermod-heimdall',
   'dsh-hermod-thor',
   'dsh-hermod-magni',
+  'dsh-hermod-brokkr',
   'dsh-hermod-mimir',
   'dsh-hermod-kvasir',
 ]
@@ -154,7 +155,10 @@ export function installBeta({
   }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 
-  const install = run(pnpmCommand(platform), ['install'], { cwd: profileDir })
+  // Beta tarballs are repacked under the same 0.1.0 version. pnpm otherwise
+  // keeps the cached copy and silently installs stale code; --force re-reads
+  // every local tarball so the profile always matches the files on disk.
+  const install = run(pnpmCommand(platform), ['install', '--force'], { cwd: profileDir })
   if (!install.ok) {
     throw new Error(
       `pnpm install failed in ${profileDir}: ${

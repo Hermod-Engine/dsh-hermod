@@ -180,6 +180,31 @@ export function kicadCliCandidates(env, platform = process.platform) {
   return [...new Set(candidates)]
 }
 
+/**
+ * PlatformIO Core locations checked after PATH. Mirrors Brokkr's Python
+ * discovery; installing pio is optional and never blocks the canvas.
+ */
+export function platformioCandidates(env, platform = process.platform, home = homedir()) {
+  const candidates = []
+  if (typeof env.PLATFORMIO_PATH === 'string' && env.PLATFORMIO_PATH.trim() !== '') {
+    candidates.push(env.PLATFORMIO_PATH)
+  }
+  if (platform === 'win32') {
+    candidates.push(join(home, '.platformio', 'penv', 'Scripts', 'pio.exe'))
+  } else {
+    candidates.push(join(home, '.platformio', 'penv', 'bin', 'pio'))
+    candidates.push('/usr/local/bin/pio', '/opt/homebrew/bin/pio')
+  }
+  return [...new Set(candidates)]
+}
+
+function platformioFix(platform) {
+  if (platform === 'win32') {
+    return 'py -3 -m venv .venv && .venv\\Scripts\\pip install platformio，并设置 PLATFORMIO_PATH=.venv\\Scripts\\pio.exe；没有 PlatformIO 时固件构建返回 PIO_MISSING。'
+  }
+  return 'python3 -m venv .venv && .venv/bin/pip install platformio，并设置 PLATFORMIO_PATH=.venv/bin/pio；没有 PlatformIO 时固件构建返回 PIO_MISSING。'
+}
+
 function kicadFix(platform) {
   if (platform === 'win32') {
     return '安装 KiCad 10（https://www.kicad.org/download/），并设置 KICAD_CLI_PATH=C:\\Program Files\\KiCad\\10.0\\bin\\kicad-cli.exe（或加入 PATH）；没有 KiCad 时电气门禁返回 KICAD_MISSING。'
@@ -368,6 +393,39 @@ export function runChecks(options = {}) {
         )
       : check('cadquery', 'pass', 'CadQuery', `${cadquery.version} · ${cadquery.python}`),
   )
+
+  let platformio
+  for (const command of ['pio', ...platformioCandidates(env, platform, home)]) {
+    const result = run(command, ['--version'])
+    if (result.ok) {
+      platformio = { command, result }
+      break
+    }
+  }
+  if (platformio === undefined) {
+    checks.push(
+      check(
+        'platformio',
+        'warn',
+        'PlatformIO',
+        '未找到 PlatformIO Core（pio）。',
+        platformioFix(platform),
+      ),
+    )
+  } else {
+    const version = parseSemver(platformio.result.stdout) ?? parseSemver(platformio.result.stderr)
+    const located = platformio.command === 'pio' ? '' : ` · ${platformio.command}`
+    checks.push(
+      version === undefined
+        ? check(
+            'platformio',
+            'warn',
+            'PlatformIO',
+            `${platformio.result.stdout.trim() || '版本输出为空。'}${located}`,
+          )
+        : check('platformio', 'pass', 'PlatformIO', `v${version.raw}${located}`),
+    )
+  }
 
   let freeBytes
   try {

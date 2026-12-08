@@ -12,6 +12,11 @@
     - id: hermod-magni
       name: dsh-hermod-magni
 
+    - id: hermod-brokkr
+      name: dsh-hermod-brokkr
+      config:
+        platformIoPath: ""
+
     - id: hermod-mimir
       name: dsh-hermod-mimir
 
