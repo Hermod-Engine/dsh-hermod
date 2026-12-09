@@ -79,6 +79,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M23-A | 共享存储骨架：Heimdall 新增可插拔 `CanvasPersistence` 与 `SqliteCanvasPersistence`（Node 内置 `node:sqlite`，WAL + `BEGIN IMMEDIATE`）；配置 `canvasBackend: file|sqlite` 与 `canvasDatabasePath`；ADR 0001 记录并发、安全、迁移与多进程边界 | ✅ 完成 |
 | M23-B | 单身份共享与多客户端同步：DSH 当前仅 owner principal，所有已认证客户端共享同一 SQLite 画布；画布每 5 秒轮询 `canvas.list`，revision 变化自动重载并提示「已同步到 rN」 | ✅ 完成 |
 | M23-C | 存储迁移与备份：Heimdall `migrate-store.mjs`（JSON → SQLite，逐画布校验）与 `backup-store.mjs`（`VACUUM INTO` + 读回校验）；SQLite 保存改为 upsert-only；ADR 补充多进程写协调评估 | ✅ 完成 |
+| M23-D | 按行 CAS 与多进程写协调：SQLite 保存按 revision CAS、冲突整批回滚并返回 `CANVAS_REVISION_CONFLICT`；每个 RPC 前同步其他进程的更高 revision；两个 DSH 进程共享同一库实测通过 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -123,6 +124,8 @@ M22-B 验证：同一 `native` 工程以 `firmwarePath` + `firmwareBuild{environ
 M21-F 验证：安装态 `knowledge.metrics` 返回 `hermod-recommendation-stats@0.1.0`，读取 `$DSH_HOME/kvasir-traces.jsonl`：推荐 1、采纳 1（S 档 1/1，`sourcing · components`），过期/分歧 0；调用前后画布 revision 1→1。画布顶部「知识飞轮」面板显示 `100%` 采纳率、S 档 `1/1`、目标 `sourcing · components`，刷新重新拉取、收起隐藏，无控制台错误。测试：Heimdall 172、Canvas 41，合计 326。
 
 M22-C 验证：`node scripts/acceptance.mjs --project examples/hello-hermod/firmware` 输出 3 项 PASS 与「未提供构建结果」warning。对 `/tmp/brokkr-native` 重新执行 `brokkr_firmware_build`（native，0.33 s，`program` 33,432 B），把 Brokkr envelope 交给验收脚本：构建通过、产物存在、字节一致，并输出 `sha256`，`acceptance: PASS`。单元测试覆盖缺失 manifest、越界路径、缺失源文件、构建失败、产物缺失/字节不符、`pinCheck` 不一致与 mcuRef 冲突。测试：Bundle 20，八仓库合计 331。
+
+M23-D 验证：两个 DSH 进程（端口 3080/3081）共享同一 SQLite——B 写入 r5 后 A `get` 同步看到 r5；A 以 r4 写入返回 `CANVAS_REVISION_CONFLICT`，以 r5 重试成功到 r6；A 新建画布对 B 可见。测试：Heimdall 190，八仓库合计 350。
 
 M23-C 验证：`migrate-store` 将 2 个画布的 JSON 导入 SQLite（`verified=true`，源文件未变），重复迁移返回 `STORE_TARGET_NOT_EMPTY`；`backup-store` 对运行中的共享库生成 16,384 B 备份（1 画布、r3）并读回校验一致。测试：Heimdall 186，八仓库合计 346。
 
