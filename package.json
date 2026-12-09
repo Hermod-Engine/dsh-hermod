@@ -8,6 +8,7 @@
     "cordis.patch.yml",
     "README.md",
     "examples",
+    "scripts/acceptance.mjs",
     "scripts/doctor.mjs",
     "scripts/install-beta.mjs",
     "scripts/sample.mjs",
@@ -35,9 +36,10 @@
     "doctor": "node scripts/doctor.mjs",
     "install-beta": "node scripts/install-beta.mjs",
     "sample": "node scripts/sample.mjs",
-    "test": "node --test scripts/doctor.test.mjs scripts/install-beta.test.mjs scripts/sample.test.mjs",
+    "test": "node --test scripts/doctor.test.mjs scripts/install-beta.test.mjs scripts/sample.test.mjs scripts/acceptance.test.mjs",
     "validate": "node scripts/validate-bundle.mjs",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "acceptance": "node scripts/acceptance.mjs"
   },
   "repository": {
     "type": "git",

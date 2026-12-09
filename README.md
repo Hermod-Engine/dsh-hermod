@@ -73,6 +73,9 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M21 | 工程深化：Thor `thor_dc_analysis`（电源轨集总直流）、Magni `magni_tolerance_check`（最坏情况/RSS 公差）；Heimdall `requiredWhenPresent` 证据规则在契约提供时硬阻断并生成 Critical 热点，DC 证据挂到供电域 | ✅ M21-C/D 完成 |
 | M21-E | 知识飞轮度量：Kvasir 决策留痕记录 `recommendedOptionId`/`recommendationTier`；Mimir `mimir_recommendation_stats` 计算采纳率/偏离率、按目标与分档统计、时效与分歧目标；Heimdall 诊断包内联度量 | ✅ 完成 |
 | M22 | 固件执行器：新增 `dsh-hermod-brokkr`，`brokkr_platformio_probe` / `brokkr_firmware_build` 通过 Python 子进程调用 PlatformIO Core，返回构建产物与结构化错误；Bundle 挂载 `hermod-brokkr`，doctor 增加 PlatformIO 探测 | ✅ M22-A 完成 |
+| M22-B | 固件门禁集成：`debug` 阶段新增 `brokkr`/`firmware` 证据（`firmwarePath` + 可选 `firmwareBuild`，manifest/引脚检查通过后构建）；Heimdall `firmware.build` 一次 CAS 写入检查与构建结果，工作区固件产物派生 `ready`/`failed`；画布固件面板支持构建环境、clean 与 BUILD PASS/FAIL 展示 | ✅ 完成 |
+| M21-F | 知识飞轮可视化：Heimdall 新增只读 `knowledge.metrics`（Mimir 采纳统计，缺失返回 `CANVAS_KNOWLEDGE_UNAVAILABLE`）；画布顶部「知识飞轮」面板展示采纳率、分档/目标统计、过期/分歧与最近偏离 | ✅ 完成 |
+| M22-C | 固件验收脚本：Bundle `scripts/acceptance.mjs` 校验 `hermod.firmware.json` 结构/路径/源文件，可选读取 Brokkr 构建结果（通过状态、产物存在、字节数与 SHA-256）与 Heimdall `firmware.check` 报告（`pinCheck` 无缺失/不一致、mcuRef 一致），输出确定性 JSON 与退出码 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -111,6 +114,12 @@ M20-D 验证：源画布主控单元 ESP32-S3 + RP2040 替代料，目标画布�
 M21-E 验证：`decision-resolved` 留痕同时写入 `recommendedOptionId` 与 `recommendationTier`（测试夹具 `manual_supply` / tier A）。`mimir_recommendation_stats` 对 4 条决策留痕计算：采纳 3、偏离 1（`adoptionRate=0.75`），S 档 2/2、A 档 1/2；`powerBudget` 目标因出现两种选择标记 `divergent`，两个 30 天以上未复现目标标记 `stale`（注入 `now` 保证确定性）。Heimdall 诊断包在 Mimir 可用时内联同一度量，Mimir 缺失时返回 `recommendationStats: null` 且不影响诊断导出。测试：Kvasir 12、Mimir 22、Heimdall 165。
 
 M22-A 验证：Brokkr 仓库 `.venv` 安装 PlatformIO Core 6.2.0（Python 3.14.7）。`brokkr_platformio_probe` 返回 pio 路径与版本；对最小 `native` 工程执行 `brokkr_firmware_build`，`pio run -e native` 13.0 s 通过，识别 `.pio/build/native/program`（33,432 B），`details.artifacts` 与 `outputTail` 完整。显式不存在的 pio 路径返回 `PIO_MISSING`；缺失 `platformio.ini`、未声明环境、非法超时分别返回 `CONFIG_MISSING` / `ENVIRONMENT_NOT_FOUND` / `INVALID_BUILD_INPUT`。Bundle 已挂载 `hermod-brokkr`，`doctor` 新增 PlatformIO 探测（缺失仅 warn）。测试：Brokkr 15、Bundle 15。
+
+M22-B 验证：同一 `native` 工程以 `firmwarePath` + `firmwareBuild{environment:'native',pioPath}` 打开画布，`firmware.build` 返回 `BUILD PASS`（`program` 33,432 B），debug 门禁 `executorChecks` 出现 `brokkr`/`firmware` 且 `passed:true`，画布推进到 `Proposed`；workspace 固件产物 `ready`、`firmwareBuild.passed=true`。改为未声明的 `missing-env` 后构建返回 `ENVIRONMENT_NOT_FOUND`，门禁 `executor_failed` 并生成 Critical 热点「FIRMWARE 未通过（ENVIRONMENT_NOT_FOUND），阻断 debug 阶段。」。安装态 UI 在固件面板点击「运行固件构建」显示 BUILD PASS 与产物，无控制台错误。测试：Heimdall 170、Canvas 40，其余仓库不变，合计 323。
+
+M21-F 验证：安装态 `knowledge.metrics` 返回 `hermod-recommendation-stats@0.1.0`，读取 `$DSH_HOME/kvasir-traces.jsonl`：推荐 1、采纳 1（S 档 1/1，`sourcing · components`），过期/分歧 0；调用前后画布 revision 1→1。画布顶部「知识飞轮」面板显示 `100%` 采纳率、S 档 `1/1`、目标 `sourcing · components`，刷新重新拉取、收起隐藏，无控制台错误。测试：Heimdall 172、Canvas 41，合计 326。
+
+M22-C 验证：`node scripts/acceptance.mjs --project examples/hello-hermod/firmware` 输出 3 项 PASS 与「未提供构建结果」warning。对 `/tmp/brokkr-native` 重新执行 `brokkr_firmware_build`（native，0.33 s，`program` 33,432 B），把 Brokkr envelope 交给验收脚本：构建通过、产物存在、字节一致，并输出 `sha256`，`acceptance: PASS`。单元测试覆盖缺失 manifest、越界路径、缺失源文件、构建失败、产物缺失/字节不符、`pinCheck` 不一致与 mcuRef 冲突。测试：Bundle 20，八仓库合计 331。
 
 M19-D 验证：真实 DSH 中同一夹具板配置 `manufacturingPanel`（100×100 mm，2 mm 间距，5 mm 工艺边）与 50 Ω 微带规则——板框 20×20 mm 闭合，拼板 4×4=16 片、利用率 64%，计算阻抗 53.52 Ω 在 ±5 Ω 内，就绪 READY；`manufacturing.handoff` 生成 7 个文件（板 + 4 Gerber + 钻孔 + 坐标）的 SHA-256 本地交付清单并写回契约。把目标改为 75 Ω 后 DFM 失败（`IMPEDANCE_OUT_OF_TOLERANCE`）、就绪 BLOCKED、交付清单返回 `CANVAS_MANUFACTURING_NOT_READY`；画布 DFM 区块与交付清单按钮显示正常，无控制台错误。
 
@@ -187,9 +196,9 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 
 ## 打包与 CI
 
-- Bundle 发布 `cordis.patch.yml`、`README.md`、`package.json`、`scripts/{doctor,install-beta,sample,validate-bundle}.mjs` 与 `examples/hello-hermod`；全部子插件通过 `dependencies` 的版本范围引用。
+- Bundle 发布 `cordis.patch.yml`、`README.md`、`package.json`、`scripts/{doctor,install-beta,sample,acceptance,validate-bundle}.mjs` 与 `examples/hello-hermod`；全部子插件通过 `dependencies` 的版本范围引用。
 - 八个包（Bundle + 七插件）均以 **Apache-2.0** 发布，仓库根目录带标准 `LICENSE`，`package.json` 含 `license` 字段；`npm pack` 会自动把 `LICENSE` 收进 tarball。
-- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample，15 个用例，含 Windows 路径、`file:` 归一化、`pnpm.cmd` 与 Node ≥24.9 门禁）。
+- `npm test` 运行 Bundle 冷启动脚本的确定性测试（doctor / install-beta / sample / acceptance，20 个用例，含 Windows 路径、`file:` 归一化、`pnpm.cmd`、Node ≥24.9 门禁与固件验收的错误路径）。
 - `npm run validate` 是确定性发布门禁：校验 `dsh.bundle.patch` 存在、patch 挂载了每个 `dsh-hermod-*` 依赖、依赖版本不是 `latest` / `*` / `workspace:`，`files[]` 包含 patch、诊断脚本与示例，且示例必需文件齐全。
 - `npm run pack:check` 只做 dry-run；CI 在 `main` push / PR 时于 **ubuntu / macOS / windows** 三平台矩阵执行 `test` → `validate` → `npm pack` 并上传按平台命名的 `.tgz` 制品。
 - 七个插件仓库的 CI 统一在三平台矩阵执行 `pnpm install --frozen-lockfile` → `typecheck` → `test` → `build` → `npm pack`；依赖 KiCad / CadQuery / PlatformIO 的测试在工具链缺失时自动跳过。
@@ -221,6 +230,7 @@ dsh --profile hermod
 - `HERMOD_PYTHON` 可覆盖 Thor/Magni 的默认解释器；`KICAD_CLI_PATH` 可覆盖 `kicad-cli` 定位。
 - `install-beta --dry-run --json` 只输出 profile 计划，不写盘；正式安装前会把原 `package.json` 备份为 `.bak`，并用 `pnpm install --force` 重新读取本地 tarball（同版本重打包时避免 pnpm 复用旧缓存）。
 - `sample` 生成 Hello Hermod 示例并解析绝对路径：`node scripts/sample.mjs --to ~/hermod-sample`。
+- `acceptance` 做确定性固件验收：`node scripts/acceptance.mjs --project <dir> [--build-result <brokkr.json>] [--check-result <firmware-check.json>] [--json] [--out <file>]`；校验 manifest 结构/路径/源文件，可选核对构建通过状态、产物存在与字节数（输出 SHA-256）以及 `pinCheck` 的缺失/不一致与 mcuRef 一致性，失败退出码为 1。
 - 画布顶部「诊断包」导出本地 JSON（快照、工程图、指标、Kvasir 留痕），不上传。
 - 详细步骤、版本锚点与数据边界见 `.github/docs/onboarding-local.md`。
 - **npm 发布前检查（尚未发布）**：7 个包名 `dsh-hermod` / `dsh-hermod-{heimdall,thor,magni,mimir,kvasir,canvas}` 在 npmjs 均为未占用（HTTP 404）；`npm publish --dry-run --access public` 在七个仓库全部通过，默认 `latest` 标签；依赖顺序为 `thor → magni → mimir → kvasir → canvas → heimdall → bundle`（Bundle 以 `^0.1.0` 引用插件）。新增的 `dsh-hermod-brokkr` 尚未做 npm 名称占用与发布前检查（本轮按约定不处理发布）。实际发布需先 `npm login` 或提供含 publish 权限的 `NPM_TOKEN`；本机当前未登录。

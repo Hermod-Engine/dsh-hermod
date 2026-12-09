@@ -64,7 +64,7 @@ if (!existsSync(packagePath)) {
     fail('PATCH_NOT_PACKED', 'package.json files[] must include cordis.patch.yml.')
   }
 
-  const tooling = ['doctor', 'sample', 'install-beta']
+  const tooling = ['doctor', 'sample', 'install-beta', 'acceptance']
   for (const name of tooling) {
     const script = join(root, 'scripts', `${name}.mjs`)
     if (!existsSync(script)) fail('BETA_SCRIPT_MISSING', `scripts/${name}.mjs is missing.`)
