@@ -1,11 +1,18 @@
 <p align="center"><img src="https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod.jpeg" alt="Hermod logo" width="96" height="96"></p>
 
 # dsh-hermod
+
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
 > Pre-release: Hermod 0.1.0 is not yet published to npm; the beta installs from local tarballs.
 
 Hermod product Bundle entry point. It contains no business logic; it holds a single `cordis.patch.yml` that combines Heimdall, Thor, Magni, Brokkr, Mimir, Kvasir and Canvas into one installable DSH Bundle.
+
+## Architecture
+
+[![Bundle assembly diagram](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod/main/docs/diagrams/bundle-assembly.en.svg)](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod/main/docs/diagrams/bundle-assembly.en.svg)
+
+*Local tarballs are merged into a DSH profile and mounted as seven Cordis plugins; cold-start checks verify the toolchain before launch.*
 
 ## Product positioning
 

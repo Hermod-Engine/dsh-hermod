@@ -1,11 +1,18 @@
 <p align="center"><img src="https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod.jpeg" alt="Hermod logo" width="96" height="96"></p>
 
 # dsh-hermod
+
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
 > 预发布：Hermod 0.1.0 尚未发布到 npm；内测通过本地 tarball 安装。
 
 Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis.patch.yml`，把 Heimdall、Thor、Magni、Brokkr、Mimir、Kvasir 与 Canvas 组合成一个可安装的 DSH Bundle。
+
+## 架构
+
+[![Bundle 装配图](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod/main/docs/diagrams/bundle-assembly.zh.svg)](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod/main/docs/diagrams/bundle-assembly.zh.svg)
+
+*本地 tarball 合并为 DSH profile，并以七个 Cordis 插件挂载；冷启动检查在启动前验证工具链。*
 
 ## 产品定位
 
