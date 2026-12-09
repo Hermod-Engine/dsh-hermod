@@ -7,6 +7,8 @@
   "files": [
     "cordis.patch.yml",
     "README.md",
+    "README.zh.md",
+    "README.fr.md",
     "examples",
     "scripts/acceptance.mjs",
     "scripts/doctor.mjs",
@@ -44,5 +46,18 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Hermod-Engine/dsh-hermod.git"
+  },
+  "keywords": [
+    "hermod",
+    "dsh",
+    "deepseek-harness",
+    "bundle",
+    "eda",
+    "cad",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/Hermod-Engine/dsh-hermod#readme",
+  "bugs": {
+    "url": "https://github.com/Hermod-Engine/dsh-hermod/issues"
   }
 }
