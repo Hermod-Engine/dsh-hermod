@@ -76,6 +76,8 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M22-B | 固件门禁集成：`debug` 阶段新增 `brokkr`/`firmware` 证据（`firmwarePath` + 可选 `firmwareBuild`，manifest/引脚检查通过后构建）；Heimdall `firmware.build` 一次 CAS 写入检查与构建结果，工作区固件产物派生 `ready`/`failed`；画布固件面板支持构建环境、clean 与 BUILD PASS/FAIL 展示 | ✅ 完成 |
 | M21-F | 知识飞轮可视化：Heimdall 新增只读 `knowledge.metrics`（Mimir 采纳统计，缺失返回 `CANVAS_KNOWLEDGE_UNAVAILABLE`）；画布顶部「知识飞轮」面板展示采纳率、分档/目标统计、过期/分歧与最近偏离 | ✅ 完成 |
 | M22-C | 固件验收脚本：Bundle `scripts/acceptance.mjs` 校验 `hermod.firmware.json` 结构/路径/源文件，可选读取 Brokkr 构建结果（通过状态、产物存在、字节数与 SHA-256）与 Heimdall `firmware.check` 报告（`pinCheck` 无缺失/不一致、mcuRef 一致），输出确定性 JSON 与退出码 | ✅ 完成 |
+| M23-A | 共享存储骨架：Heimdall 新增可插拔 `CanvasPersistence` 与 `SqliteCanvasPersistence`（Node 内置 `node:sqlite`，WAL + `BEGIN IMMEDIATE`）；配置 `canvasBackend: file|sqlite` 与 `canvasDatabasePath`；ADR 0001 记录并发、安全、迁移与多进程边界 | ✅ 完成 |
+| M23-B | 单身份共享与多客户端同步：DSH 当前仅 owner principal，所有已认证客户端共享同一 SQLite 画布；画布每 5 秒轮询 `canvas.list`，revision 变化自动重载并提示「已同步到 rN」 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
@@ -120,6 +122,10 @@ M22-B 验证：同一 `native` 工程以 `firmwarePath` + `firmwareBuild{environ
 M21-F 验证：安装态 `knowledge.metrics` 返回 `hermod-recommendation-stats@0.1.0`，读取 `$DSH_HOME/kvasir-traces.jsonl`：推荐 1、采纳 1（S 档 1/1，`sourcing · components`），过期/分歧 0；调用前后画布 revision 1→1。画布顶部「知识飞轮」面板显示 `100%` 采纳率、S 档 `1/1`、目标 `sourcing · components`，刷新重新拉取、收起隐藏，无控制台错误。测试：Heimdall 172、Canvas 41，合计 326。
 
 M22-C 验证：`node scripts/acceptance.mjs --project examples/hello-hermod/firmware` 输出 3 项 PASS 与「未提供构建结果」warning。对 `/tmp/brokkr-native` 重新执行 `brokkr_firmware_build`（native，0.33 s，`program` 33,432 B），把 Brokkr envelope 交给验收脚本：构建通过、产物存在、字节一致，并输出 `sha256`，`acceptance: PASS`。单元测试覆盖缺失 manifest、越界路径、缺失源文件、构建失败、产物缺失/字节不符、`pinCheck` 不一致与 mcuRef 冲突。测试：Bundle 20，八仓库合计 331。
+
+M23-B 验证：浏览器停留在共享画布 r2，另一会话 `revise` 到 r3；7 秒内页面摘要更新为 r3、出现「检测到其他会话更新，已同步到 r3。」，无控制台错误。测试：Canvas 42，八仓库合计 338。
+
+M23-A 验证：安装态 profile 配置 `canvasBackend: sqlite`、`canvasDatabasePath: /tmp/dsh-test/hermod-canvases.sqlite`，DSH 启动创建 WAL 数据库；RPC 打开画布并 `revise`（revision 1→2），`canvases` 表存在 1 行（state `Draft`、stage `sourcing`、snapshot 496 B）。重启 DSH 后 `list`/`get` 恢复同一画布、`note` 与 3 条历史，`canvas.diagnostics` 的 `runtime.storePath` 指向 SQLite 文件。测试：Heimdall 178（新增 6 个 SQLite 用例），八仓库合计 337。
 
 M19-D 验证：真实 DSH 中同一夹具板配置 `manufacturingPanel`（100×100 mm，2 mm 间距，5 mm 工艺边）与 50 Ω 微带规则——板框 20×20 mm 闭合，拼板 4×4=16 片、利用率 64%，计算阻抗 53.52 Ω 在 ±5 Ω 内，就绪 READY；`manufacturing.handoff` 生成 7 个文件（板 + 4 Gerber + 钻孔 + 坐标）的 SHA-256 本地交付清单并写回契约。把目标改为 75 Ω 后 DFM 失败（`IMPEDANCE_OUT_OF_TOLERANCE`）、就绪 BLOCKED、交付清单返回 `CANVAS_MANUFACTURING_NOT_READY`；画布 DFM 区块与交付清单按钮显示正常，无控制台错误。
 
@@ -228,6 +234,7 @@ dsh --profile hermod
 
 - `doctor` 检查 Node、DSH CLI、KiCad、CadQuery、PlatformIO、DSH_HOME 写权限、画布存储与磁盘；KiCad 会在 PATH 之后继续探测 macOS app bundle、Linux 发行版路径与 Windows `%ProgramFiles%\KiCad`；CadQuery 会探测 POSIX `.venv/bin/python` 与 Windows `.venv\Scripts\python.exe`；PlatformIO 会探测 `PLATFORMIO_PATH`、`~/.platformio/penv` 与 PATH。缺失工具按平台给出修复命令，硬阻断才返回 `FAIL`。
 - `HERMOD_PYTHON` 可覆盖 Thor/Magni 的默认解释器；`KICAD_CLI_PATH` 可覆盖 `kicad-cli` 定位。
+- 共享/团队部署可将 Heimdall 配置切换为 SQLite：`canvasBackend: sqlite`、`canvasDatabasePath: /var/lib/hermod/hermod-canvases.sqlite`；默认仍为本地 JSON 文件。设计、并发与迁移边界见 `.github/docs/adr/0001-shared-canvas-sqlite.md`。
 - `install-beta --dry-run --json` 只输出 profile 计划，不写盘；正式安装前会把原 `package.json` 备份为 `.bak`，并用 `pnpm install --force` 重新读取本地 tarball（同版本重打包时避免 pnpm 复用旧缓存）。
 - `sample` 生成 Hello Hermod 示例并解析绝对路径：`node scripts/sample.mjs --to ~/hermod-sample`。
 - `acceptance` 做确定性固件验收：`node scripts/acceptance.mjs --project <dir> [--build-result <brokkr.json>] [--check-result <firmware-check.json>] [--json] [--out <file>]`；校验 manifest 结构/路径/源文件，可选核对构建通过状态、产物存在与字节数（输出 SHA-256）以及 `pinCheck` 的缺失/不一致与 mcuRef 一致性，失败退出码为 1。
