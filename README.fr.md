@@ -2,7 +2,7 @@
 
 # dsh-hermod
 
-[English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
+[English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Docs portal](https://hermod-engine.github.io/.github/)
 
 > Préversion : Hermod 0.1.0 n'est pas encore publié sur npm ; la bêta s'installe à partir d'archives locales.
 
@@ -22,11 +22,13 @@ Point d'entrée du Bundle produit Hermod. Il ne contient aucune logique métier 
 
 [Sélection et candidats](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/selection.png) · [Aperçu de plan](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/drawing.png) · [Thème sombre](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/dark.png) · [Mise en page téléphone 390 px](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/mobile.png)
 
-## Démo (enregistrement M25)
+## Visite de l'interface (M26)
 
-[![Démo Hermod en six étapes](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
+[![Visite de l'interface Hermod M26](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
 
-*Enregistré avant la refonte M26 avec KiCad 10.0.8 et CadQuery 2.8 réels : proposition → sélection → électronique → mécanique → validation inter-domaines → débogage. Toutes les portes passent, zéro décision ouverte et zéro vérification en échec.*
+*Une visite capturée en six étapes de l'interface actuelle : espace de travail et actions suivantes, contraintes et candidats de sélection, spécification de design, aperçu de plan, recherche ⌘K et thème sombre. Elle montre l'interaction, pas une exécution de portes.*
+
+L'ancien enregistrement des six portes reste disponible comme [enregistrement M25](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow-m25.gif).
 
 ## Positionnement produit
 
@@ -109,7 +111,7 @@ Chaque étape est gardée par les portes de validation déterministes de Heimdal
 | M23-E | Diffusion des changements en temps réel : long polling en lecture seule `canvas.watch` de Heimdall (réveil par événement local + détection externe de révision toutes les 1 s), le canevas l'utilise à la place du polling à 5 s ; latence de synchronisation mesurée 111 ms | ✅ Terminé |
 | M24-A | Portail MkDocs : le portail HTML écrit à la main est remplacé par MkDocs Material (`mkdocs.yml`, pages à suffixe `mkdocs-static-i18n`, `hooks/i18n_links.py`) ; le workflow Pages passe à `.github/workflows/pages.yml` et construit/déploie le site | ✅ Terminé |
 | M24-B | Corrections de l'exemple de démarrage : le schéma d'exemple reçoit le fil manquant et passe ERC avec KiCad 10.0.8 ; `contract.template.json` utilise la boîte `{min,max}` attendue par l'exécuteur et passe la géométrie | ✅ Terminé |
-| M24-C | Démo en six étapes : un profil `hermod` neuf exécuté de bout en bout (proposition → sélection → électronique → mécanique → inter-domaines → débogage) avec KiCad/CadQuery réels, terminant en `Proposed` avec 0 décision et 0 vérification en échec ; un GIF de 14 images légendées est intégré au portail et aux README | ✅ Terminé |
+| M24-C | Démo en six étapes : un profil `hermod` neuf exécuté de bout en bout (proposition → sélection → électronique → mécanique → inter-domaines → débogage) avec KiCad/CadQuery réels, terminant en `Proposed` avec 0 décision et 0 vérification en échec ; un GIF de 14 images légendées est conservé sous `hermod-flow-m25.gif` | ✅ Terminé |
 | M24-D | Correctif de régression de persistance : `parseSnapshot` accepte désormais les preuves `brokkr` (vocabulaire partagé `EXECUTORS`), les canevas avec preuves de débogage survivent aux redémarrages ; deux tests de régression ajoutés | ✅ Terminé |
 | M25-A | Exigence → spécification de conception : Heimdall `buildDesignSpec` compile blocs, types de sélection, rails d'alimentation, interfaces, enveloppe mécanique, cible firmware, plan d'artefacts et lacunes explicites ; `hermod_generate_design_spec` + RPC authentifié `design.spec` ; lecture seule, aucun artefact fabriqué | ✅ Terminé |
 | M25-B | Matérialisation du schéma : Thor `thor_generate_schematic` écrit des schémas KiCad déterministes à symboles intégrés et les valide par un ERC réel ; Heimdall `hermod_generate_design` + `design.generate` réécrivent `schematicPath` en `Draft` ; l'Inspector produit ajoute un onglet de génération | ✅ Terminé |

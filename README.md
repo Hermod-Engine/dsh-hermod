@@ -2,7 +2,7 @@
 
 # dsh-hermod
 
-[English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
+[English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Docs portal](https://hermod-engine.github.io/.github/)
 
 > Pre-release: Hermod 0.1.0 is not yet published to npm; the beta installs from local tarballs.
 
@@ -22,11 +22,13 @@ Hermod product Bundle entry point. It contains no business logic; it holds a sin
 
 [Selection and candidates](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/selection.png) · [Drawing preview](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/drawing.png) · [Dark mode](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/dark.png) · [390 px phone layout](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/mobile.png)
 
-## Demo (M25 recording)
+## Interface tour (M26)
 
-[![Hermod six-stage demo](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
+[![Hermod M26 interface tour](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
 
-*Recorded before the M26 interface refresh with real KiCad 10.0.8 and CadQuery 2.8: proposal → sourcing → electrical → mechanical → cross-domain → debug. All gates pass with zero unresolved decisions and zero failed checks.*
+*A six-step captioned tour of the current interface: workspace and next actions, selection constraints and candidates, design specification, drawing preview, ⌘K search and dark mode. It demonstrates interaction, not a gate run.*
+
+The earlier six-stage gate recording is still available as an [M25 recording](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow-m25.gif).
 
 ## Product positioning
 
@@ -109,7 +111,7 @@ Every stage is guarded by Heimdall's deterministic gates; an LLM's natural-langu
 | M23-E | Real-time change push: Heimdall read-only long poll `canvas.watch` (local event wakeup + external revision detection every 1 s), the canvas uses it instead of 5-second polling; measured sync latency 111 ms | ✅ Done |
 | M24-A | MkDocs portal: hand-written portal HTML replaced by MkDocs Material (`mkdocs.yml`, `mkdocs-static-i18n` suffix pages, `hooks/i18n_links.py`); the Pages workflow moved to `.github/workflows/pages.yml` and builds/deploys the site | ✅ Done |
 | M24-B | Cold-start example fixes: the sample schematic gains the missing wire so ERC passes with KiCad 10.0.8; `contract.template.json` uses the executor's `{min,max}` enclosure box so geometry passes | ✅ Done |
-| M24-C | Six-stage demo: a fresh `hermod` profile driven end-to-end (proposal → sourcing → electrical → mechanical → cross-domain → debug) with real KiCad/CadQuery, ending `Proposed` with 0 decisions and 0 failed checks; a 14-frame captioned GIF is embedded in the portal and READMEs | ✅ Done |
+| M24-C | Six-stage demo: a fresh `hermod` profile driven end-to-end (proposal → sourcing → electrical → mechanical → cross-domain → debug) with real KiCad/CadQuery, ending `Proposed` with 0 decisions and 0 failed checks; a 14-frame captioned GIF is preserved as `hermod-flow-m25.gif` | ✅ Done |
 | M24-D | Persistence regression fix: `parseSnapshot` now accepts `brokkr` gate checks (shared `EXECUTORS` vocabulary), so canvases with debug evidence survive restarts; two regression tests added | ✅ Done |
 | M25-A | Requirement-to-design specification: Heimdall `buildDesignSpec` compiles blocks, selection types, power rails, interfaces, mechanical envelope, firmware target, artifact plan and explicit gaps; `hermod_generate_design_spec` + authenticated `design.spec` RPC; read-only, no fabricated artifacts | ✅ Done |
 | M25-B | Schematic materialization: Thor `thor_generate_schematic` writes deterministic embedded-symbol KiCad schematics and validates them with real ERC; Heimdall `hermod_generate_design` + `design.generate` write `schematicPath` back as `Draft`; the product Inspector adds a design-generation tab | ✅ Done |
