@@ -107,6 +107,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M25-B | 原理图物化：Thor `thor_generate_schematic` 生成确定性内嵌符号 KiCad 原理图并用真实 ERC 校验；Heimdall `hermod_generate_design` + `design.generate` 写回 `schematicPath` 并回到 `Draft`；产品 Inspector 新增设计生成标签 | ✅ 完成 |
 | M25-C | PCB 物化：Thor `thor_generate_board` 生成确定性双层 KiCad PCB（脚手架布局与简化布线）并用真实 DRC 校验；Heimdall `hermod_generate_board` + `artifact: "board"` 的 `design.generate` 写回 `boardPath` 并回到 `Draft`；Inspector 新增 PCB 生成，workspace 派生 PCB 就绪度 | ✅ 完成 |
 | M25-D | STEP 物化：Heimdall `hermod_generate_step` + `artifact: "step"` 的 `design.generate` 经 Thor `kicad-cli pcb export step` 导出生成的板，写回绝对 `stepPath` 与 `contract.design.step` 并回到 `Draft`；Inspector 新增 STEP 生成，现有机械门禁经 `magni_geometry_check` 消费该模型 | ✅ 完成 |
+| M25-F | 生成外壳：`hermod_generate_enclosure` + `artifact: "enclosure"` 的 `design.generate` 在需求包络内围绕板 STEP 构建 CadQuery 开放顶外壳，写入 `contract.enclosure`（腔体/外形/壁厚/支撑）与 `contract.design.enclosure` 并回到 `Draft`；workspace 新增 `enclosure` 产物，机械门禁消费生成的腔体 | ✅ 完成 |
 | M25-E | 包络感知 PCB 布局：`thor_generate_board` 读取设计规格机械包络，选择确定性网格、居中板卡并保留 4 mm 外壳间隙；`design.board` 记录 placement/columns/rows/`fitsEnvelope`/`envelope`；包络过小返回 `CANVAS_BOARD_ENVELOPE_TOO_SMALL` 且不改变 revision | ✅ 完成 |
 
 M25-B 验证：安装态 DSH profile 为环境监测需求生成 20,490 B KiCad 原理图（9 个规格功能块、0 个必填缺口）。真实 `kicad-cli sch erc` 报 0 error / 8 library warning；`canvas.design.generate` 写回 `schematicPath`，画布 revision 1→2 且保持 `Draft`；`canvas.schematic` 加载 7 元件 / 5 网络 / 23 条导线；DSH 重启后画布恢复。
@@ -115,7 +116,9 @@ M25-C 验证：同一安装态 profile 生成 13,456 B 双层 PCB，7 元件 / 5
 
 M25-D 验证：带 `artifact: "step"` 的 `design.generate` 从生成的板导出 42,634 B STEP，写回绝对 `stepPath`，revision 4 且保持 `Draft`；Magni `magni_geometry_check` 以 CadQuery 2.8.0 加载 230.54 × 72.16 × 1.52 mm BRep，在容纳它的测试外壳中通过容纳检查。按需求 120 × 80 × 30 mm 包络检查时，脚手架板报告 `OUT_OF_ENCLOSURE`，这推动了 M25-E。
 
-M25-E 验证：同一 120 × 80 × 30 mm 需求现在生成 4 × 2 网格、板框 70.32 × 58.16 mm，DRC 0 error / 0 未连接；STEP 包围盒 70.32 × 58.16 × 1.52 mm，机械门禁按需求包络以 CadQuery 2.8.0 通过容纳检查，画布推进到 `Proposed`。测试：Heimdall 223、Thor 42、Canvas 43，八仓库合计 393。
+M25-E 验证：同一 120 × 80 × 30 mm 需求现在生成 4 × 2 网格、板框 70.32 × 58.16 mm，DRC 0 error / 0 未连接；STEP 包围盒 70.32 × 58.16 × 1.52 mm，机械门禁按需求包络以 CadQuery 2.8.0 通过容纳检查，画布推进到 `Proposed`。
+
+M25-F 验证：安装态画布围绕板 STEP 生成 45,592 B 开放顶外壳（2 mm 壁、4 支撑、腔体 78.32 × 66.16 × 8.52 mm），CadQuery 2.8.0 容纳检查通过，revision 2 `Draft`；30 × 20 × 10 mm 包络返回 `CANVAS_ENCLOSURE_ENVELOPE_TOO_SMALL` 与所需 82.32 × 70.16 × 10.52 mm。测试：Heimdall 230、Thor 42、Magni 18、Canvas 43，八仓库合计 402。
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
