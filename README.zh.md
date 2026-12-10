@@ -14,6 +14,12 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 
 *本地 tarball 合并为 DSH profile，并以七个 Cordis 插件挂载；冷启动检查在启动前验证工具链。*
 
+## 演示
+
+[![Hermod 六阶段演示](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
+
+*在本机 DSH 0.2.2-rc.5 + 真实 KiCad 10.0.8 / CadQuery 2.8 环境录制：提案 → 选型 → 电子设计 → 机械设计 → 跨域校验 → 调试回流。全部门禁通过，0 未决决策、0 失败检查。*
+
 ## 产品定位
 
 基于 DeepSeek Harness 的全链路机械电子产品设计 Copilot，闭环为：
@@ -93,6 +99,10 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M23-C | 存储迁移与备份：Heimdall `migrate-store.mjs`（JSON → SQLite，逐画布校验）与 `backup-store.mjs`（`VACUUM INTO` + 读回校验）；SQLite 保存改为 upsert-only；ADR 补充多进程写协调评估 | ✅ 完成 |
 | M23-D | 按行 CAS 与多进程写协调：SQLite 保存按 revision CAS、冲突整批回滚并返回 `CANVAS_REVISION_CONFLICT`；每个 RPC 前同步其他进程的更高 revision；两个 DSH 进程共享同一库实测通过 | ✅ 完成 |
 | M23-E | 实时变更推送：Heimdall 只读长轮询 `canvas.watch`（本地事件唤醒 + 外部 revision 1 s 检测），画布用它替换 5 秒轮询；实测同步延迟 111 ms | ✅ 完成 |
+| M24-A | MkDocs 门户：手写门户 HTML 替换为 MkDocs Material（`mkdocs.yml`、`mkdocs-static-i18n` 后缀页面、`hooks/i18n_links.py`）；Pages 工作流移至 `.github/workflows/pages.yml` 并构建/发布站点 | ✅ 完成 |
+| M24-B | 冷启动示例修复：示例原理图补上缺失导线，KiCad 10.0.8 下 ERC 通过；`contract.template.json` 改用执行器要求的 `{min,max}` 盒体，几何检查通过 | ✅ 完成 |
+| M24-C | 六阶段演示：全新 `hermod` profile 端到端跑通（提案 → 选型 → 电子设计 → 机械设计 → 跨域校验 → 调试回流），真实 KiCad/CadQuery，最终 `Proposed`、0 决策、0 失败检查；14 帧带说明 GIF 嵌入门户与 README | ✅ 完成 |
+| M24-D | 持久化回归修复：`parseSnapshot` 接受 `brokkr` 门禁证据（共享 `EXECUTORS` 词汇），含调试证据的画布重启后可恢复；新增 2 个回归测试 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 

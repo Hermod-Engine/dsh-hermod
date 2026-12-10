@@ -14,6 +14,12 @@ Hermod product Bundle entry point. It contains no business logic; it holds a sin
 
 *Local tarballs are merged into a DSH profile and mounted as seven Cordis plugins; cold-start checks verify the toolchain before launch.*
 
+## Demo
+
+[![Hermod six-stage demo](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
+
+*Recorded in a local DSH 0.2.2-rc.5 profile with real KiCad 10.0.8 and CadQuery 2.8: proposal → sourcing → electrical → mechanical → cross-domain → debug. All gates pass with zero unresolved decisions and zero failed checks.*
+
 ## Product positioning
 
 A full-chain mechanical/electronic product design Copilot built on DeepSeek Harness, with the loop:
@@ -93,6 +99,10 @@ Every stage is guarded by Heimdall's deterministic gates; an LLM's natural-langu
 | M23-C | Storage migration and backup: Heimdall `migrate-store.mjs` (JSON → SQLite, per-canvas verification) and `backup-store.mjs` (`VACUUM INTO` + read-back verification); SQLite saves switched to upsert-only; ADR adds a multi-process write-coordination assessment | ✅ Done |
 | M23-D | Per-row CAS and multi-process write coordination: SQLite saves CAS per revision, conflicts roll back the whole batch and return `CANVAS_REVISION_CONFLICT`; higher revisions from other processes are synced before each RPC; two DSH processes sharing one database verified in practice | ✅ Done |
 | M23-E | Real-time change push: Heimdall read-only long poll `canvas.watch` (local event wakeup + external revision detection every 1 s), the canvas uses it instead of 5-second polling; measured sync latency 111 ms | ✅ Done |
+| M24-A | MkDocs portal: hand-written portal HTML replaced by MkDocs Material (`mkdocs.yml`, `mkdocs-static-i18n` suffix pages, `hooks/i18n_links.py`); the Pages workflow moved to `.github/workflows/pages.yml` and builds/deploys the site | ✅ Done |
+| M24-B | Cold-start example fixes: the sample schematic gains the missing wire so ERC passes with KiCad 10.0.8; `contract.template.json` uses the executor's `{min,max}` enclosure box so geometry passes | ✅ Done |
+| M24-C | Six-stage demo: a fresh `hermod` profile driven end-to-end (proposal → sourcing → electrical → mechanical → cross-domain → debug) with real KiCad/CadQuery, ending `Proposed` with 0 decisions and 0 failed checks; a 14-frame captioned GIF is embedded in the portal and READMEs | ✅ Done |
+| M24-D | Persistence regression fix: `parseSnapshot` now accepts `brokkr` gate checks (shared `EXECUTORS` vocabulary), so canvases with debug evidence survive restarts; two regression tests added | ✅ Done |
 
 M3/M4-A have been verified in a real DSH process: Heimdall blocks → Mimir recommends `manual_supply` (tier A) → the decision answer is written back into the contract → the gate passes → Magni reports `OUT_OF_ENCLOSURE` → Thor reports `KICAD_MISSING` → Kvasir persists 6 B-tier traces → Mimir retrieves `KICAD_MISSING` and marks `promotionRequired`.
 

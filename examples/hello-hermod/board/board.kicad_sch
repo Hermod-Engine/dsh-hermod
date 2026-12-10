@@ -71,5 +71,8 @@
   (wire (pts (xy 100 96.19) (xy 110 96.19))
     (stroke (width 0) (type default))
     (uuid "99999999-9999-9999-9999-999999999999"))
+  (wire (pts (xy 100 103.81) (xy 110 103.81))
+    (stroke (width 0) (type default))
+    (uuid "aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaa1"))
   (sheet_instances (path "/" (page "1")))
 )

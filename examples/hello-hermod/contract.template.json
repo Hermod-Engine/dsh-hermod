@@ -44,7 +44,7 @@
   "stepPath": "__HERMOD_SAMPLE__/mechanical/part-a.step",
   "firmwarePath": "__HERMOD_SAMPLE__/firmware",
   "enclosure": {
-    "interior": { "x": 120, "y": 80, "z": 30 },
+    "interior": { "min": [-60, -40, -15], "max": [60, 40, 15] },
     "obstacles": []
   },
   "mounting": {
