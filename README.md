@@ -14,11 +14,19 @@ Hermod product Bundle entry point. It contains no business logic; it holds a sin
 
 *Local tarballs are merged into a DSH profile and mounted as seven Cordis plugins; cold-start checks verify the toolchain before launch.*
 
-## Demo
+## Interface (M26)
+
+[![Hermod M26 workspace](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/workspace.png)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/workspace.png)
+
+*Current precision-instrument workspace: brand header, numbered six-stage lens, engineering graph, navigator and Inspector.*
+
+[Selection and candidates](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/selection.png) · [Drawing preview](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/drawing.png) · [Dark mode](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/dark.png) · [390 px phone layout](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/mobile.png)
+
+## Demo (M25 recording)
 
 [![Hermod six-stage demo](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
 
-*Recorded in a local DSH 0.2.2-rc.5 profile with real KiCad 10.0.8 and CadQuery 2.8: proposal → sourcing → electrical → mechanical → cross-domain → debug. All gates pass with zero unresolved decisions and zero failed checks.*
+*Recorded before the M26 interface refresh with real KiCad 10.0.8 and CadQuery 2.8: proposal → sourcing → electrical → mechanical → cross-domain → debug. All gates pass with zero unresolved decisions and zero failed checks.*
 
 ## Product positioning
 

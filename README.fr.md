@@ -14,11 +14,19 @@ Point d'entrée du Bundle produit Hermod. Il ne contient aucune logique métier 
 
 *Les archives locales sont fusionnées dans un profil DSH et montées comme sept plugins Cordis ; les contrôles de démarrage vérifient la chaîne d'outils avant lancement.*
 
-## Démo
+## Interface (M26)
+
+[![Espace de travail Hermod M26](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/workspace.png)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/workspace.png)
+
+*Espace de travail actuel « instrument de précision » : en-tête de marque, lentille numérotée en six étapes, graphe d'ingénierie, navigateur et Inspector.*
+
+[Sélection et candidats](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/selection.png) · [Aperçu de plan](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/drawing.png) · [Thème sombre](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/dark.png) · [Mise en page téléphone 390 px](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/mobile.png)
+
+## Démo (enregistrement M25)
 
 [![Démo Hermod en six étapes](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
 
-*Enregistré dans un profil DSH 0.2.2-rc.5 local avec KiCad 10.0.8 et CadQuery 2.8 réels : proposition → sélection → électronique → mécanique → validation inter-domaines → débogage. Toutes les portes passent, zéro décision ouverte et zéro vérification en échec.*
+*Enregistré avant la refonte M26 avec KiCad 10.0.8 et CadQuery 2.8 réels : proposition → sélection → électronique → mécanique → validation inter-domaines → débogage. Toutes les portes passent, zéro décision ouverte et zéro vérification en échec.*
 
 ## Positionnement produit
 

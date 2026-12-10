@@ -14,11 +14,19 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 
 *本地 tarball 合并为 DSH profile，并以七个 Cordis 插件挂载；冷启动检查在启动前验证工具链。*
 
-## 演示
+## 界面（M26）
+
+[![Hermod M26 工作区](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/workspace.png)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/workspace.png)
+
+*当前精密仪器式工作区：品牌页头、编号六阶段镜头、工程图、导航与 Inspector。*
+
+[选型与候选](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/selection.png) · [图纸预览](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/drawing.png) · [深色模式](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/dark.png) · [390 px 手机布局](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/ui/mobile.png)
+
+## 演示（M25 录制）
 
 [![Hermod 六阶段演示](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)](https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod-flow.gif)
 
-*在本机 DSH 0.2.2-rc.5 + 真实 KiCad 10.0.8 / CadQuery 2.8 环境录制：提案 → 选型 → 电子设计 → 机械设计 → 跨域校验 → 调试回流。全部门禁通过，0 未决决策、0 失败检查。*
+*在 M26 界面刷新前录制，使用真实 KiCad 10.0.8 / CadQuery 2.8：提案 → 选型 → 电子设计 → 机械设计 → 跨域校验 → 调试回流。全部门禁通过，0 未决决策、0 失败检查。*
 
 ## 产品定位
 
