@@ -103,6 +103,7 @@ Every stage is guarded by Heimdall's deterministic gates; an LLM's natural-langu
 | M24-B | Cold-start example fixes: the sample schematic gains the missing wire so ERC passes with KiCad 10.0.8; `contract.template.json` uses the executor's `{min,max}` enclosure box so geometry passes | ✅ Done |
 | M24-C | Six-stage demo: a fresh `hermod` profile driven end-to-end (proposal → sourcing → electrical → mechanical → cross-domain → debug) with real KiCad/CadQuery, ending `Proposed` with 0 decisions and 0 failed checks; a 14-frame captioned GIF is embedded in the portal and READMEs | ✅ Done |
 | M24-D | Persistence regression fix: `parseSnapshot` now accepts `brokkr` gate checks (shared `EXECUTORS` vocabulary), so canvases with debug evidence survive restarts; two regression tests added | ✅ Done |
+| M25-A | Requirement-to-design specification: Heimdall `buildDesignSpec` compiles blocks, selection types, power rails, interfaces, mechanical envelope, firmware target, artifact plan and explicit gaps; `hermod_generate_design_spec` + authenticated `design.spec` RPC; read-only, no fabricated artifacts | ✅ Done |
 
 M3/M4-A have been verified in a real DSH process: Heimdall blocks → Mimir recommends `manual_supply` (tier A) → the decision answer is written back into the contract → the gate passes → Magni reports `OUT_OF_ENCLOSURE` → Thor reports `KICAD_MISSING` → Kvasir persists 6 B-tier traces → Mimir retrieves `KICAD_MISSING` and marks `promotionRequired`.
 

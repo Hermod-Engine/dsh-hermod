@@ -103,6 +103,7 @@ Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis
 | M24-B | 冷启动示例修复：示例原理图补上缺失导线，KiCad 10.0.8 下 ERC 通过；`contract.template.json` 改用执行器要求的 `{min,max}` 盒体，几何检查通过 | ✅ 完成 |
 | M24-C | 六阶段演示：全新 `hermod` profile 端到端跑通（提案 → 选型 → 电子设计 → 机械设计 → 跨域校验 → 调试回流），真实 KiCad/CadQuery，最终 `Proposed`、0 决策、0 失败检查；14 帧带说明 GIF 嵌入门户与 README | ✅ 完成 |
 | M24-D | 持久化回归修复：`parseSnapshot` 接受 `brokkr` 门禁证据（共享 `EXECUTORS` 词汇），含调试证据的画布重启后可恢复；新增 2 个回归测试 | ✅ 完成 |
+| M25-A | 需求到设计规格：Heimdall `buildDesignSpec` 编译功能块、选型类型、电源轨、接口、机械包络、固件目标、产物计划与显式缺口；`hermod_generate_design_spec` + 认证 `design.spec` RPC；只读、不伪造产物 | ✅ 完成 |
 
 M3/M4-A 已在真实 DSH 进程中验证：Heimdall 阻断 → Mimir 推荐 `manual_supply`（tier A）→ 决策解答写回契约 → 门禁通过 → Magni 报 `OUT_OF_ENCLOSURE` → Thor 报 `KICAD_MISSING` → Kvasir 落盘 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired`。
 
