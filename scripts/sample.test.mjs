@@ -3,7 +3,13 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { prepareSample } from './sample.mjs'
+import { prepareSample, renderContractTemplate } from './sample.mjs'
+
+test('escapes Windows paths when resolving contract placeholders', () => {
+  const template = '{"schematicPath":"__HERMOD_SAMPLE__/board/board.kicad_sch"}'
+  const text = renderContractTemplate(template, 'C:\\tmp\\hello')
+  assert.equal(JSON.parse(text).schematicPath, 'C:\\tmp\\hello/board/board.kicad_sch')
+})
 
 test('materializes the sample with absolute contract paths', () => {
   const dir = mkdtempSync(join(tmpdir(), 'hermod-sample-'))

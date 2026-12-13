@@ -29,6 +29,12 @@ const BUNDLE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SAMPLE_SOURCE = join(BUNDLE_ROOT, 'examples', 'hello-hermod')
 const PLACEHOLDER = '__HERMOD_SAMPLE__'
 
+/** Resolve template placeholders without breaking JSON escaping. */
+export function renderContractTemplate(template, target) {
+  const resolved = JSON.stringify(target).slice(1, -1)
+  return template.split(PLACEHOLDER).join(resolved)
+}
+
 /** Copy the sample and resolve its contract paths. */
 export function prepareSample({ to, force = false, from = SAMPLE_SOURCE } = {}) {
   const target = resolve(to ?? join(homedir(), 'hermod-sample'))
@@ -48,7 +54,7 @@ export function prepareSample({ to, force = false, from = SAMPLE_SOURCE } = {}) 
   mkdirSync(dirname(target), { recursive: true })
   cpSync(source, target, { recursive: true })
   const template = readFileSync(join(target, 'contract.template.json'), 'utf8')
-  const text = template.split(PLACEHOLDER).join(target)
+  const text = renderContractTemplate(template, target)
   writeFileSync(join(target, 'contract.json'), text, 'utf8')
   const contract = JSON.parse(text)
   return {

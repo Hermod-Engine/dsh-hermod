@@ -61,7 +61,10 @@ test('dry-run writes a profile plan without touching disk', () => {
   assert.equal(result.dryRun, true)
   assert.equal(result.profileDir, join(home, 'profiles', 'beta'))
   assert.equal(result.manifest.dsh.profile.bundles.at(-1), 'dsh-hermod')
-  assert.equal(result.manifest.dependencies['dsh-hermod'], `file:${join(dir, 'dsh-hermod-0.1.0.tgz')}`)
+  assert.equal(
+    result.manifest.dependencies['dsh-hermod'],
+    fileSpec(join(dir, 'dsh-hermod-0.1.0.tgz')),
+  )
 })
 
 test('uses pnpm.cmd on Windows and pnpm elsewhere', () => {
