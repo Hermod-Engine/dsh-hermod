@@ -4,7 +4,7 @@
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Docs portal](https://hermod-engine.github.io/.github/)
 
-> 预发布：Hermod 0.1.0 尚未发布到 npm；内测通过本地 tarball 安装。
+> 预发布：Hermod 0.1.0 已发布到 npm（`dsh-hermod@0.1.0` 及七个插件包）；内测仍可通过本地 tarball 安装。
 
 Hermod 产品 Bundle 入口。它不包含业务逻辑，只持有一个 `cordis.patch.yml`，把 Heimdall、Thor、Magni、Brokkr、Mimir、Kvasir 与 Canvas 组合成一个可安装的 DSH Bundle。
 
@@ -283,7 +283,7 @@ M8 安装验证：五个插件 `npm pack` 后通过 `dsh plugin add` 安装进�
 
 ## 冷启动安装（本机 profile）
 
-Hermod 插件尚未发布到 npm。内测使用八个本地 tarball（Bundle + 七插件）与安装器：
+Hermod 插件已发布到 npm（`dsh-hermod@0.1.0` 与七个插件包）。内测仍可使用八个本地 tarball（Bundle + 七插件）与安装器：
 
 ```sh
 # 1. 分别在八个仓库执行 pnpm install && npm pack --pack-destination ../dist

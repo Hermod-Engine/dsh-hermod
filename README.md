@@ -4,7 +4,7 @@
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md) · [Docs portal](https://hermod-engine.github.io/.github/)
 
-> Pre-release: Hermod 0.1.0 is not yet published to npm; the beta installs from local tarballs.
+> Pre-release: Hermod 0.1.0 is published on npm (`dsh-hermod@0.1.0` plus seven plugin packages); the beta can still install from local tarballs.
 
 Hermod product Bundle entry point. It contains no business logic; it holds a single `cordis.patch.yml` that combines Heimdall, Thor, Magni, Brokkr, Mimir, Kvasir and Canvas into one installable DSH Bundle.
 
@@ -283,7 +283,7 @@ Payloads are plain JSON; plugins never import each other's source code.
 
 ## Cold-start installation (local profile)
 
-The Hermod plugins are not yet published to npm. The beta uses eight local tarballs (Bundle + seven plugins) and an installer:
+The Hermod plugins are now published on npm as `dsh-hermod@0.1.0` (plus seven plugin packages). The beta can still be installed from eight local tarballs (Bundle + seven plugins) and an installer:
 
 ```sh
 # 1. In each of the eight repositories: pnpm install && npm pack --pack-destination ../dist
