@@ -24,7 +24,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, posix, resolve, win32 } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const DOCTOR_VERSION = 'hermod-doctor@0.1.0'
@@ -164,16 +164,17 @@ export function kicadCliCandidates(env, platform = process.platform) {
     '/snap/bin/kicad-cli',
   ]
   if (platform === 'win32') {
+    const joinPath = win32.join
     const roots = [
       env.ProgramFiles,
       env['ProgramFiles(x86)'],
-      env.LOCALAPPDATA === undefined ? undefined : join(env.LOCALAPPDATA, 'Programs'),
+      env.LOCALAPPDATA === undefined ? undefined : joinPath(env.LOCALAPPDATA, 'Programs'),
     ]
     for (const root of roots) {
       if (root === undefined) continue
-      candidates.push(join(root, 'KiCad', 'bin', 'kicad-cli.exe'))
+      candidates.push(joinPath(root, 'KiCad', 'bin', 'kicad-cli.exe'))
       for (const version of ['10.0', '9.0', '8.0', '7.0']) {
-        candidates.push(join(root, 'KiCad', version, 'bin', 'kicad-cli.exe'))
+        candidates.push(joinPath(root, 'KiCad', version, 'bin', 'kicad-cli.exe'))
       }
     }
   }
@@ -190,9 +191,9 @@ export function platformioCandidates(env, platform = process.platform, home = ho
     candidates.push(env.PLATFORMIO_PATH)
   }
   if (platform === 'win32') {
-    candidates.push(join(home, '.platformio', 'penv', 'Scripts', 'pio.exe'))
+    candidates.push(win32.join(home, '.platformio', 'penv', 'Scripts', 'pio.exe'))
   } else {
-    candidates.push(join(home, '.platformio', 'penv', 'bin', 'pio'))
+    candidates.push(posix.join(home, '.platformio', 'penv', 'bin', 'pio'))
     candidates.push('/usr/local/bin/pio', '/opt/homebrew/bin/pio')
   }
   return [...new Set(candidates)]
@@ -225,14 +226,15 @@ function cadqueryFix(platform) {
 function cadqueryPython(options) {
   const candidates = []
   const windows = options.platform === 'win32'
+  const joinPath = windows ? win32.join : posix.join
   const venvPython = windows
-    ? join('.venv', 'Scripts', 'python.exe')
-    : join('.venv', 'bin', 'python')
+    ? joinPath('.venv', 'Scripts', 'python.exe')
+    : joinPath('.venv', 'bin', 'python')
   if (options.python !== undefined) candidates.push(options.python)
   if (options.env.HERMOD_PYTHON !== undefined) candidates.push(options.env.HERMOD_PYTHON)
   candidates.push(
-    join(options.cwd, venvPython),
-    join(options.cwd, '..', 'dsh-hermod-magni', venvPython),
+    joinPath(options.cwd, venvPython),
+    joinPath(options.cwd, '..', 'dsh-hermod-magni', venvPython),
     windows ? 'python' : 'python3',
     'python',
   )

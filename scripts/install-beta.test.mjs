@@ -40,7 +40,7 @@ test('merges the profile manifest without dropping user bundles', () => {
     'beta',
   )
   assert.equal(manifest.dependencies['my-tool'], '^1.0.0')
-  assert.equal(manifest.dependencies['dsh-hermod'], `file:${tarballs['dsh-hermod']}`)
+  assert.equal(manifest.dependencies['dsh-hermod'], fileSpec(tarballs['dsh-hermod']))
   assert.deepEqual(manifest.dsh.profile.bundles, [
     '@deepseek-ai/dsh-base',
     'my-bundle',
@@ -50,7 +50,7 @@ test('merges the profile manifest without dropping user bundles', () => {
   assert.equal(manifest.pnpm.overrides.lodash, '^4.0.0')
   assert.equal(
     manifest.pnpm.overrides['dsh-hermod-thor'],
-    `file:${tarballs['dsh-hermod-thor']}`,
+    fileSpec(tarballs['dsh-hermod-thor']),
   )
 })
 

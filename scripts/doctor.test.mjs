@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, win32 } from 'node:path'
 import { test } from 'node:test'
 import {
   formatReport,
@@ -38,7 +38,7 @@ const healthyRunner = runner((command) => {
   if (command === 'dsh') return 'dsh/0.2.2-rc.5'
   if (command === 'kicad-cli') return '10.0.8'
   if (command === 'pio') return 'PlatformIO Core, version 6.2.0'
-  if (command === 'python3') return '2.8.0'
+  if (command === 'python' || command === 'python3') return '2.8.0'
   return undefined
 })
 
@@ -111,7 +111,7 @@ test('corrupt canvas store and Node below 24.9 are hard blockers', () => {
 
 test('Windows install locations are probed after PATH', () => {
   const dir = home()
-  const kicad = join('C:\\Program Files', 'KiCad', '10.0', 'bin', 'kicad-cli.exe')
+  const kicad = win32.join('C:\\Program Files', 'KiCad', '10.0', 'bin', 'kicad-cli.exe')
   const report = runChecks({
     env: { DSH_HOME: dir, ProgramFiles: 'C:\\Program Files' },
     home: dir,
