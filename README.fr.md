@@ -18,6 +18,7 @@
   - `scripts/sample.mjs` — matérialise `examples/hello-hermod` en projet prêt à l'emploi avec chemins absolus, schéma/carte KiCad valides, STEP et manifeste micrologiciel.
   - `scripts/acceptance.mjs` — vérifie le manifeste micrologiciel, un résultat de compilation PlatformIO facultatif et le rapport de broches, en JSON PASS/FAIL.
   - `scripts/validate-bundle.mjs` — porte de publication déterministe pour les montages patch, plages de dépendances et fichiers empaquetés.
+  - `scripts/backup-profile.mjs` / `scripts/restore-profile.mjs` — créer et restaurer une sauvegarde locale vérifiée SHA-256 (canevas, traces, métriques, promotions et manifeste du profil Hermod) avant une mise à niveau.
 
 ## Architecture en un coup d'œil
 

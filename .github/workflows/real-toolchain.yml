@@ -1,0 +1,154 @@
+name: Real toolchain E2E (Linux)
+
+# Weekly regression with the real KiCad, CadQuery and PlatformIO toolchains.
+# Manual dispatch lets maintainers run it before a release. Unit tests in each
+# repository skip toolchain-dependent checks when the tools are absent; this
+# workflow exercises them on a clean Ubuntu runner.
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-toolchain-linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-e2e:
+    name: Linux real-toolchain regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Hermod bundle
+        uses: actions/checkout@v4
+        with:
+          path: dsh-hermod
+
+      - name: Checkout dsh-hermod-heimdall
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-heimdall
+          path: dsh-hermod-heimdall
+
+      - name: Checkout dsh-hermod-thor
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-thor
+          path: dsh-hermod-thor
+
+      - name: Checkout dsh-hermod-magni
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-magni
+          path: dsh-hermod-magni
+
+      - name: Checkout dsh-hermod-brokkr
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-brokkr
+          path: dsh-hermod-brokkr
+
+      - name: Checkout dsh-hermod-mimir
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-mimir
+          path: dsh-hermod-mimir
+
+      - name: Checkout dsh-hermod-kvasir
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-kvasir
+          path: dsh-hermod-kvasir
+
+      - name: Checkout dsh-hermod-canvas
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-canvas
+          path: dsh-hermod-canvas
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Python 3.12
+        id: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install CadQuery 2.8 and PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "cadquery==2.8.0" platformio
+          python -c "import cadquery; print('cadquery', cadquery.__version__)"
+          pio --version
+
+      - name: Install KiCad 10
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad
+          kicad-cli --version
+
+      - name: Install DSH CLI
+        run: npm install --global @deepseek-ai/dsh@0.2.2-rc.5
+
+      - name: Export Hermod environment
+        run: |
+          echo "HERMOD_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+          echo "PLATFORMIO_PATH=$(command -v pio)" >> "$GITHUB_ENV"
+          echo "DSH_HOME=$RUNNER_TEMP/dsh-home" >> "$GITHUB_ENV"
+
+      - name: Run repository suites
+        run: |
+          set -euo pipefail
+          for repo in dsh-hermod-thor dsh-hermod-magni dsh-hermod-brokkr dsh-hermod-mimir dsh-hermod-kvasir dsh-hermod-canvas dsh-hermod-heimdall; do
+            echo "::group::$repo"
+            (cd "$repo" && pnpm install --frozen-lockfile && pnpm typecheck && pnpm test && pnpm build)
+            echo "::endgroup::"
+          done
+          (cd dsh-hermod && npm test && npm run validate)
+
+      - name: Pack local tarballs and install into a fresh profile
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for repo in dsh-hermod-thor dsh-hermod-magni dsh-hermod-brokkr dsh-hermod-mimir dsh-hermod-kvasir dsh-hermod-canvas dsh-hermod-heimdall dsh-hermod; do
+            (cd "$repo" && npm pack --pack-destination ../dist)
+          done
+          dsh --profile hermod-ci --from-default-profile web --dump-config
+          node dsh-hermod/scripts/install-beta.mjs --tarballs ./dist --profile hermod-ci --home "$DSH_HOME"
+          dsh --profile hermod-ci --dump-config
+
+      - name: Doctor, smoke, sample and acceptance
+        run: |
+          set -euo pipefail
+          node dsh-hermod/scripts/doctor.mjs --json > doctor.json
+          cat doctor.json
+          node dsh-hermod/scripts/toolchain-smoke.mjs --workspace . --out linux-smoke.json
+          cat linux-smoke.json
+          node dsh-hermod/scripts/sample.mjs --to "$RUNNER_TEMP/hermod-sample"
+          node dsh-hermod/scripts/acceptance.mjs --project "$RUNNER_TEMP/hermod-sample/firmware" --json > acceptance.json
+          cat acceptance.json
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-real-toolchain-evidence
+          path: |
+            doctor.json
+            linux-smoke.json
+            acceptance.json
+          if-no-files-found: ignore
+          retention-days: 14

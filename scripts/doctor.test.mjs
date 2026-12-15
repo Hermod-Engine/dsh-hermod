@@ -182,3 +182,32 @@ test('Node 24.9 is the minimum for the pinned DSH', () => {
   const atMinimum = runChecks({ ...base, nodeVersion: '24.9.0' })
   assert.equal(atMinimum.checks.find((entry) => entry.id === 'node').status, 'pass')
 })
+
+test('toolchain version drift warns with upgrade hints', () => {
+  const dir = home()
+  const report = runChecks({
+    env: { DSH_HOME: dir },
+    home: dir,
+    cwd: dir,
+    nodeVersion: '25.4.0',
+    run: runner((command) => {
+      if (command === 'dsh') return 'dsh/0.2.2-rc.5'
+      if (command === 'kicad-cli') return '9.0.4'
+      if (command === 'pio') return 'PlatformIO Core, version 5.2.0'
+      if (command === 'python' || command === 'python3') return '2.6.0'
+      return undefined
+    }),
+    statfs: () => ({ bavail: 100_000_000, bsize: 4096 }),
+  })
+  assert.equal(report.passed, true)
+  assert.equal(report.ready, false)
+  const kicad = report.checks.find((entry) => entry.id === 'kicad')
+  const cadquery = report.checks.find((entry) => entry.id === 'cadquery')
+  const platformio = report.checks.find((entry) => entry.id === 'platformio')
+  assert.equal(kicad.status, 'warn')
+  assert.match(kicad.fix, /10\.0\.8/)
+  assert.equal(cadquery.status, 'warn')
+  assert.match(cadquery.fix, /cadquery==2\.8\.0/)
+  assert.equal(platformio.status, 'warn')
+  assert.match(platformio.fix, /platformio/)
+})

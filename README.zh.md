@@ -18,6 +18,7 @@
   - `scripts/sample.mjs` — 把 `examples/hello-hermod` 物化为可直接运行的项目，含绝对路径、可通过的 KiCad 原理图/板和 STEP 与固件清单。
   - `scripts/acceptance.mjs` — 校验固件清单、可选 PlatformIO 构建结果与引脚检查报告，输出 PASS/FAIL JSON。
   - `scripts/validate-bundle.mjs` — 校验 Bundle 的 patch 挂载、依赖范围与打包文件的确定性发布门禁。
+  - `scripts/backup-profile.mjs` / `scripts/restore-profile.mjs` — 升级前创建与恢复带 SHA-256 校验的本地备份（画布、留痕、指标、晋升文件与 Hermod profile manifest）。
 
 ## 架构一览
 

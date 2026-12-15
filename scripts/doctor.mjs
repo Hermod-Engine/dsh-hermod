@@ -29,6 +29,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const DOCTOR_VERSION = 'hermod-doctor@0.1.0'
 export const EXPECTED_DSH = '0.2.2-rc.5'
+export const EXPECTED_KICAD = '10.0.8'
+export const EXPECTED_CADQUERY = '2.8.0'
+export const MIN_PLATFORMIO_MAJOR = 6
 export const MIN_NODE_MAJOR = 24
 export const MIN_NODE_MINOR = 9
 const MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024
@@ -145,7 +148,7 @@ function canvasStoreCheck(path) {
       'fail',
       '画布存储',
       `${path} 无法解析：${error instanceof Error ? error.message : String(error)}`,
-      `先备份该文件，再检查 ${path}.bak 是否可恢复；DSH 会拒绝覆盖损坏文件。`,
+      `先备份该文件，再检查 ${path}.bak 是否可恢复（可用 restore-profile 从备份还原）；DSH 会拒绝覆盖损坏文件。`,
     )
   }
 }
@@ -379,22 +382,48 @@ export function runChecks(options = {}) {
             'KiCad',
             `${kicad.result.stdout.trim() || '版本输出为空。'}${located}`,
           )
-        : check('kicad', 'pass', 'KiCad', `v${version.raw}${located}`),
+        : version.raw === EXPECTED_KICAD
+          ? check('kicad', 'pass', 'KiCad', `v${version.raw}${located}`)
+          : check(
+              'kicad',
+              'warn',
+              'KiCad',
+              `v${version.raw}${located}（目标 v${EXPECTED_KICAD}）。`,
+              `Hermod 以 KiCad ${EXPECTED_KICAD} 验证；请安装该版本或确认规则兼容后设置 KICAD_CLI_PATH。`,
+            ),
     )
   }
 
   const cadquery = cadqueryPython({ env, cwd, run, platform, ...(options.python === undefined ? {} : { python: options.python }) })
-  checks.push(
-    cadquery === undefined
-      ? check(
-          'cadquery',
-          'warn',
-          'CadQuery',
-          '未找到可导入 cadquery 的 Python 解释器。',
-          cadqueryFix(platform),
-        )
-      : check('cadquery', 'pass', 'CadQuery', `${cadquery.version} · ${cadquery.python}`),
-  )
+  if (cadquery === undefined) {
+    checks.push(
+      check(
+        'cadquery',
+        'warn',
+        'CadQuery',
+        '未找到可导入 cadquery 的 Python 解释器。',
+        cadqueryFix(platform),
+      ),
+    )
+  } else {
+    const cqVersion = parseSemver(cadquery.version)
+    const expected = parseSemver(EXPECTED_CADQUERY)
+    const compatible =
+      cqVersion === undefined ||
+      expected === undefined ||
+      (cqVersion.major === expected.major && cqVersion.minor === expected.minor)
+    checks.push(
+      compatible
+        ? check('cadquery', 'pass', 'CadQuery', `${cadquery.version} · ${cadquery.python}`)
+        : check(
+            'cadquery',
+            'warn',
+            'CadQuery',
+            `${cadquery.version} · ${cadquery.python}（目标 ${EXPECTED_CADQUERY}）。`,
+            `Hermod 以 CadQuery ${EXPECTED_CADQUERY} 验证；请在该虚拟环境安装 cadquery==${EXPECTED_CADQUERY}.0 或确认 API 兼容。`,
+          ),
+    )
+  }
 
   let platformio
   for (const command of ['pio', ...platformioCandidates(env, platform, home)]) {
@@ -425,7 +454,15 @@ export function runChecks(options = {}) {
             'PlatformIO',
             `${platformio.result.stdout.trim() || '版本输出为空。'}${located}`,
           )
-        : check('platformio', 'pass', 'PlatformIO', `v${version.raw}${located}`),
+        : version.major < MIN_PLATFORMIO_MAJOR
+          ? check(
+              'platformio',
+              'warn',
+              'PlatformIO',
+              `v${version.raw}${located}（要求 >= ${MIN_PLATFORMIO_MAJOR}.0）。`,
+              '升级 PlatformIO Core：pip install -U platformio，并重新设置 PLATFORMIO_PATH。',
+            )
+          : check('platformio', 'pass', 'PlatformIO', `v${version.raw}${located}`),
     )
   }
 

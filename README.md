@@ -18,6 +18,7 @@
   - `scripts/sample.mjs` — materializes `examples/hello-hermod` into a ready-to-run project with absolute paths, a passing KiCad schematic/board, STEP and firmware manifest.
   - `scripts/acceptance.mjs` — checks a firmware manifest, optional PlatformIO build result and firmware pin-check report, printing PASS/FAIL JSON.
   - `scripts/validate-bundle.mjs` — deterministic release gate for the bundle's patch mounts, dependency ranges and packaged files.
+  - `scripts/backup-profile.mjs` / `scripts/restore-profile.mjs` — create and restore a SHA-256 verified local backup of canvases, traces, metrics, promotions and the Hermod profile manifest before an upgrade.
 
 ## Architecture at a glance
 

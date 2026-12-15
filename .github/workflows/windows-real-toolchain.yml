@@ -1,10 +1,9 @@
 name: Windows real toolchain
 
-# M19-J draft. Manual-only: this workflow never runs on push, so committing it
-# does not start a Windows job until someone dispatches it from the Actions UI
-# or with `gh workflow run`. It checks out the sibling Hermod repositories,
-# installs KiCad + CadQuery on a real windows-latest runner, runs every repo's
-# deterministic suite, and then executes scripts/toolchain-smoke.mjs.
+# Manual-only real-toolchain regression. It checks out the sibling Hermod
+# repositories, installs KiCad + CadQuery + PlatformIO on a real windows-latest
+# runner, runs every repo's deterministic suite, and then executes
+# scripts/toolchain-smoke.mjs.
 
 on:
   workflow_dispatch:
@@ -55,6 +54,12 @@ jobs:
           repository: Hermod-Engine/dsh-hermod-magni
           path: dsh-hermod-magni
 
+      - name: Checkout dsh-hermod-brokkr
+        uses: actions/checkout@v4
+        with:
+          repository: Hermod-Engine/dsh-hermod-brokkr
+          path: dsh-hermod-brokkr
+
       - name: Checkout dsh-hermod-mimir
         uses: actions/checkout@v4
         with:
@@ -97,6 +102,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "cadquery==2.8.0"
           python -c "import cadquery; print('cadquery', cadquery.__version__)"
+
+      - name: Install PlatformIO
+        shell: pwsh
+        run: |
+          python -m pip install platformio
+          $py = '${{ steps.python.outputs.python-path }}'
+          $pio = Join-Path (Split-Path $py -Parent) 'Scripts\pio.exe'
+          if (-not (Test-Path $pio)) {
+            $found = Get-Command pio.exe -ErrorAction SilentlyContinue
+            if ($found) { $pio = $found.Source }
+          }
+          if (-not (Test-Path $pio)) { throw 'pio.exe not found after installing PlatformIO.' }
+          "PLATFORMIO_PATH=$pio" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & $pio --version
 
       - name: Install KiCad (chocolatey)
         shell: pwsh
@@ -146,6 +165,7 @@ jobs:
             'dsh-hermod-mimir',
             'dsh-hermod-kvasir',
             'dsh-hermod-canvas',
+            'dsh-hermod-brokkr',
             'dsh-hermod-heimdall'
           )
           foreach ($repo in $repos) {
