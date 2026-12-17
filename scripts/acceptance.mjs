@@ -7,7 +7,7 @@
  *
  *   node scripts/acceptance.mjs --project <dir>
  *       [--build-result build.json] [--check-result check.json]
- *       [--json] [--out acceptance.json]
+ *       [--output program-stdout.txt] [--json] [--out acceptance.json]
  */
 
 import { createHash } from 'node:crypto'
@@ -21,7 +21,78 @@ import {
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const ACCEPTANCE_VERSION = 'hermod-acceptance@0.1.0'
+export const ACCEPTANCE_VERSION = 'hermod-acceptance@0.2.0'
+export const FRAME_PROTOCOL = 'hermod-frame@1'
+const FRAME_LINE = /^HERMOD_FRAME v1 seq=(\d+) usb=([a-z]+) product="([^"]*)" samples=(.*)$/
+const NUMBER_TEXT = /^-?\d+(\.\d+)?$/
+
+function parseFrames(text) {
+  const raw = []
+  const issues = []
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (!line.startsWith('HERMOD_FRAME ')) continue
+    const match = FRAME_LINE.exec(line)
+    if (match === null) {
+      issues.push(`line ${index + 1}: malformed frame line`)
+      continue
+    }
+    const samples = match[4] === '' ? [] : match[4].split(';')
+    raw.push({
+      seq: Number(match[1]),
+      usb: match[2],
+      product: match[3],
+      samples,
+    })
+  }
+  return { raw, issues }
+}
+
+function validateFrames(raw, manifest) {
+  const issues = []
+  if (raw.length === 0) {
+    issues.push('no HERMOD_FRAME lines found')
+    return issues
+  }
+  const usbInfo = isRecord(manifest) && isRecord(manifest.usb) ? manifest.usb : undefined
+  const expectedUsb = typeof usbInfo?.class === 'string' ? usbInfo.class : 'none'
+  const expectedProduct =
+    typeof usbInfo?.productName === 'string' ? usbInfo.productName : ''
+  const deviceKinds =
+    isRecord(manifest) && Array.isArray(manifest.i2cDevices)
+      ? manifest.i2cDevices
+          .filter((device) => isRecord(device) && typeof device.kind === 'string')
+          .map((device) => String(device.kind))
+          .filter((kind) => kind !== 'display')
+      : []
+  for (const [index, frame] of raw.entries()) {
+    if (frame.seq !== index) {
+      issues.push(`frame ${index}: seq ${frame.seq} is not contiguous from 0`)
+    }
+    if (frame.usb !== expectedUsb) {
+      issues.push(`frame ${frame.seq}: usb ${frame.usb} != expected ${expectedUsb}`)
+    }
+    if (frame.product !== expectedProduct) {
+      issues.push(
+        `frame ${frame.seq}: product "${frame.product}" != expected "${expectedProduct}"`,
+      )
+    }
+    const keys = []
+    for (const entry of frame.samples) {
+      const pair = /^([a-z0-9_-]+)=(-?\d+(?:\.\d+)?)$/.exec(entry)
+      if (pair === null) {
+        issues.push(`frame ${frame.seq}: malformed sample ${entry}`)
+        continue
+      }
+      keys.push(pair[1])
+    }
+    if (keys.join(',') !== deviceKinds.join(',')) {
+      issues.push(
+        `frame ${frame.seq}: sample keys [${keys.join(',')}] != [${deviceKinds.join(',')}]`,
+      )
+    }
+  }
+  return issues
+}
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -117,6 +188,32 @@ export function runAcceptance(options) {
         )
       }
     }
+  }
+
+  if (isRecord(manifest) && Array.isArray(manifest.i2cDevices) && manifest.i2cDevices.length > 0) {
+    const headerPath = join(projectDir, 'include', 'hermod_board.h')
+    const source =
+      typeof manifest.entry === 'string' && isSafeRelativePath(manifest.entry)
+        ? join(projectDir, manifest.entry)
+        : undefined
+    const headerText = existsSync(headerPath) ? readFileSync(headerPath, 'utf8') : ''
+    const sourceText =
+      source !== undefined && existsSync(source) ? readFileSync(source, 'utf8') : ''
+    const headerOk = headerText.includes(`#define HERMOD_FRAME_PROTOCOL "${FRAME_PROTOCOL}"`)
+    const sourceOk =
+      sourceText.includes('HERMOD_FRAME v1') && sourceText.includes('hermod_print_frame')
+    const ok = headerOk && sourceOk
+    const missing = [
+      ...(headerOk ? [] : ['header HERMOD_FRAME_PROTOCOL']),
+      ...(sourceOk ? [] : ['source hermod_print_frame']),
+    ]
+    check(
+      'FIRMWARE_FRAME_PROTOCOL',
+      ok,
+      ok
+        ? `${FRAME_PROTOCOL} declared in header and emitted by entry source.`
+        : `missing frame protocol pieces: ${missing.join(', ')}.`,
+    )
   }
 
   if (options.buildResultPath !== undefined) {
@@ -237,6 +334,44 @@ export function runAcceptance(options) {
     warnings.push('manifest declares pins; pass --check-result to verify them.')
   }
 
+  let frameSummary
+  if (options.outputPath !== undefined) {
+    let outputText
+    try {
+      outputText = readFileSync(resolve(options.outputPath), 'utf8')
+    } catch (error) {
+      check(
+        'FIRMWARE_OUTPUT_MISSING',
+        false,
+        `cannot read program output: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
+    if (outputText !== undefined) {
+      const parsed = parseFrames(outputText)
+      const issues = [...parsed.issues, ...validateFrames(parsed.raw, manifest)]
+      const ok = issues.length === 0
+      check(
+        'FIRMWARE_FRAMES_VALID',
+        ok,
+        ok
+          ? `${parsed.raw.length} frame(s) seq 0..${parsed.raw.length - 1} follow ${FRAME_PROTOCOL}.`
+          : issues.slice(0, 3).join('; ') +
+              (issues.length > 3 ? ` (+${issues.length - 3} more)` : ''),
+      )
+      if (ok) {
+        frameSummary = {
+          protocol: FRAME_PROTOCOL,
+          count: parsed.raw.length,
+          usb: parsed.raw[0].usb,
+          product: parsed.raw[0].product,
+          samples: parsed.raw[0].samples.map((entry) => entry.split('=')[0]),
+        }
+      }
+    }
+  } else if (isRecord(manifest) && Array.isArray(manifest.i2cDevices) && manifest.i2cDevices.length > 0) {
+    warnings.push('manifest declares I2C devices; pass --output <captured stdout> to verify frames.')
+  }
+
   return {
     schema_version: ACCEPTANCE_VERSION,
     generatedAt: now,
@@ -245,6 +380,7 @@ export function runAcceptance(options) {
     checks,
     warnings,
     artifacts,
+    ...(frameSummary === undefined ? {} : { frames: frameSummary }),
     errors,
   }
 }
@@ -256,6 +392,7 @@ function parseArgs(argv) {
     if (arg === '--project') options.project = argv[++index]
     else if (arg === '--build-result') options.build = argv[++index]
     else if (arg === '--check-result') options.check = argv[++index]
+    else if (arg === '--output') options.output = argv[++index]
     else if (arg === '--out') options.out = argv[++index]
     else if (arg === '--json') options.json = true
   }
@@ -269,7 +406,7 @@ if (
   const options = parseArgs(process.argv.slice(2))
   if (options.project === undefined) {
     console.error(
-      'Usage: node scripts/acceptance.mjs --project <dir> [--build-result json] [--check-result json] [--json] [--out file]',
+      'Usage: node scripts/acceptance.mjs --project <dir> [--build-result json] [--check-result json] [--output stdout.txt] [--json] [--out file]',
     )
     process.exit(2)
   }
@@ -277,6 +414,7 @@ if (
     projectDir: options.project,
     ...(options.build === undefined ? {} : { buildResultPath: options.build }),
     ...(options.check === undefined ? {} : { checkResultPath: options.check }),
+    ...(options.output === undefined ? {} : { outputPath: options.output }),
   })
   if (options.out !== undefined) {
     writeFileSync(options.out, `${JSON.stringify(result, null, 2)}\n`)

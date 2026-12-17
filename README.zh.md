@@ -16,7 +16,7 @@
   - `scripts/doctor.mjs` — 预检 Node、DSH、KiCad、CadQuery、PlatformIO、`$DSH_HOME`、存储与磁盘，并按平台给出修复提示。
   - `scripts/install-beta.mjs` — 把一组本地 tarball 装入 DSH profile，固定七个插件并合并 profile manifest。
   - `scripts/sample.mjs` — 把 `examples/hello-hermod` 物化为可直接运行的项目，含绝对路径、可通过的 KiCad 原理图/板和 STEP 与固件清单。
-  - `scripts/acceptance.mjs` — 校验固件清单、可选 PlatformIO 构建结果与引脚检查报告，输出 PASS/FAIL JSON。
+  - `scripts/acceptance.mjs` — 校验固件清单、可选 PlatformIO 构建结果、引脚检查报告、生成的帧协议以及（`--output`）捕获的 native 输出帧，输出 PASS/FAIL JSON。
   - `scripts/validate-bundle.mjs` — 校验 Bundle 的 patch 挂载、依赖范围与打包文件的确定性发布门禁。
   - `scripts/backup-profile.mjs` / `scripts/restore-profile.mjs` — 升级前创建与恢复带 SHA-256 校验的本地备份（画布、留痕、指标、晋升文件与 Hermod profile manifest）。
 

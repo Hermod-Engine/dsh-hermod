@@ -145,3 +145,67 @@ test('pin checks must match and agree on the MCU reference', () => {
   assert.ok(badResult.errors.some((entry) => entry.code === 'FIRMWARE_PINS_MATCH'))
   assert.ok(badResult.errors.some((entry) => entry.code === 'FIRMWARE_MCU_MISMATCH'))
 })
+
+test('verifies the frame protocol and native sample frame output', () => {
+  const dir = makeProject({
+    usb: { class: 'cdc', productName: 'USB Temperature Sensor' },
+    i2cDevices: [
+      { blockId: 'sensor-temperature', kind: 'temperature', address: 0x48 },
+      { blockId: 'display', kind: 'display', address: 0x3c },
+    ],
+  })
+  mkdirSync(join(dir, 'include'), { recursive: true })
+  writeFileSync(
+    join(dir, 'include', 'hermod_board.h'),
+    '#define HERMOD_FRAME_PROTOCOL "hermod-frame@1"\n',
+  )
+  writeFileSync(
+    join(dir, 'src', 'main.c'),
+    'static void hermod_print_frame(void) {}\nprintf("HERMOD_FRAME v1 seq=%u\\n");\n',
+  )
+  const stdout = join(dir, 'stdout.txt')
+  writeFileSync(
+    stdout,
+    [
+      'tick 0',
+      'HERMOD_FRAME v1 seq=0 usb=cdc product="USB Temperature Sensor" samples=temperature=24.00',
+      'tick 1',
+      'HERMOD_FRAME v1 seq=1 usb=cdc product="USB Temperature Sensor" samples=temperature=24.10',
+      '',
+    ].join('\n'),
+  )
+  const good = runAcceptance({ projectDir: dir, outputPath: stdout, now: NOW })
+  assert.equal(good.passed, true)
+  assert.ok(good.checks.some((entry) => entry.id === 'FIRMWARE_FRAME_PROTOCOL'))
+  assert.ok(good.checks.some((entry) => entry.id === 'FIRMWARE_FRAMES_VALID'))
+  assert.deepEqual(good.frames, {
+    protocol: 'hermod-frame@1',
+    count: 2,
+    usb: 'cdc',
+    product: 'USB Temperature Sensor',
+    samples: ['temperature'],
+  })
+
+  writeFileSync(
+    stdout,
+    'HERMOD_FRAME v1 seq=1 usb=hid product="X" samples=temperature=bad;humidity=48.00\n',
+  )
+  const bad = runAcceptance({ projectDir: dir, outputPath: stdout, now: NOW })
+  assert.equal(bad.passed, false)
+  const frameError = bad.errors.find((entry) => entry.code === 'FIRMWARE_FRAMES_VALID')
+  assert.match(frameError?.message ?? '', /seq 1 is not contiguous/)
+  assert.match(frameError?.message ?? '', /usb hid != expected cdc/)
+
+  writeFileSync(stdout, 'tick 0\nno frames here\n')
+  const empty = runAcceptance({ projectDir: dir, outputPath: stdout, now: NOW })
+  assert.equal(empty.passed, false)
+  assert.match(
+    empty.errors.find((entry) => entry.code === 'FIRMWARE_FRAMES_VALID')?.message ?? '',
+    /no HERMOD_FRAME lines found/,
+  )
+
+  writeFileSync(join(dir, 'src', 'main.c'), 'int main(void) { return 0; }\n')
+  const noProtocol = runAcceptance({ projectDir: dir, now: NOW })
+  assert.equal(noProtocol.passed, false)
+  assert.ok(noProtocol.errors.some((entry) => entry.code === 'FIRMWARE_FRAME_PROTOCOL'))
+})
